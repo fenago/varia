@@ -88,6 +88,9 @@ export const DEFAULT_VOICES: Record<string, string> = {
   "ux-accessibility-designer": "aura-2-cora-en",
   "red-team-skeptic": "aura-2-zeus-en",
   "stakeholder-panel": "aura-2-andromeda-en",
+  "operationalization-lead": "aura-2-janus-en",
+  "ui-designer": "aura-2-amalthea-en",
+  "ux-designer": "aura-2-hyperion-en",
   // Project-team perspective twins (off by default). Gendered voices only where the person's own org bio makes pronouns clear
   // (Pumariega, Delgado); the rest were chosen by persona traits, not by name.
   "pumariega-twin": "aura-2-minerva-en",

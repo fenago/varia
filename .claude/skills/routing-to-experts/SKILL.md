@@ -26,10 +26,15 @@ description: "Chooses the fewest VARIA experts that cover a question, writes eac
 | Employer session | employer-partnerships-lead, authentic-assessment-scholar, credentials-specialist |
 | Paper or conference talk | varia-research-expert, publication-lead or communications-lead, dr-lee-twin |
 | Student data or AI vendor | privacy-compliance-counsel, security-privacy-engineer, governance-policy-lead |
-| New feature | product-lead, solutions-architect, ux-accessibility-designer |
+| New feature | product-lead, solutions-architect, ux-designer, ux-accessibility-designer |
 | Canvas integration | lms-integration-engineer, solutions-architect, security-privacy-engineer |
 | Funding | grants-strategist, cohort-replication-lead, varia-research-expert |
-| Faculty rollout | faculty-development-lead, community-building-lead, ai-in-education-specialist |
+| Faculty rollout | operationalization-lead, faculty-development-lead, community-building-lead, governance-policy-lead |
+| Scale, cost per student, budget | operationalization-lead, llm-generation-engineer, product-lead |
+| Bring VARIA to another college | operationalization-lead, cohort-replication-lead, privacy-compliance-counsel |
+| Pitch, value proposition or objections (provost, senate, IT) | operationalization-lead, varia-research-expert, communications-lead (+ red-team-skeptic before it goes public) |
+| Look and feel, glass, motion, a component from 21st.dev or React Bits | ui-designer, ux-accessibility-designer |
+| Usability, confusing screen, onboarding, too many clicks | ux-designer, ux-accessibility-designer, product-lead |
 
 ## Brief template
 

@@ -100,7 +100,13 @@ for (const file of fs.readdirSync(path.join(ROOT, ".claude", "agents")).filter((
   const skills = skillNames.map((s) => {
     const p = path.join(ROOT, ".claude", "skills", s, "SKILL.md");
     if (!fs.existsSync(p)) throw new Error(`Agent ${name}: skill ${s} not found (${p})`);
-    return `<skill name="${s}">\n${frontmatter(fs.readFileSync(p, "utf8")).content.trim()}\n</skill>`;
+    // In the web app agents have no tools, so a skill's one-level references/*.md files are inlined.
+    const refDir = path.join(ROOT, ".claude", "skills", s, "references");
+    const refs = fs.existsSync(refDir)
+      ? fs.readdirSync(refDir).filter((f) => f.endsWith(".md")).sort()
+          .map((f) => `<reference path="references/${f}">\n${fs.readFileSync(path.join(refDir, f), "utf8").trim()}\n</reference>`)
+      : [];
+    return `<skill name="${s}">\n${[frontmatter(fs.readFileSync(p, "utf8")).content.trim(), ...refs].join("\n\n")}\n</skill>`;
   });
 
   const kdir = path.join(ROOT, "knowledge", name);

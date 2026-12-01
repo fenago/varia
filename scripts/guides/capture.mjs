@@ -192,7 +192,7 @@ try {
   for (let attempt = 0; attempt < 2; attempt++) {
     const fix = page.getByRole("button", { name: /Fix the named versions/ });
     if (!(await fix.count())) break;
-    await shot(attempt ? "not-ready-again" : "not-ready", {
+    if (attempt === 0) await shot("not-ready", {
       perspective: "Instructor", title: "Step 4 · When a check fails, VARIA says which versions and fixes them",
       text: `Here one check didn't pass: some versions drifted from the skill the rubric grades. VARIA won't release them as they are. Press Fix the named versions and it rewrites just those, then checks the whole set again. (Release anyway is there too, but it needs a written reason that goes on the record.)`,
       marks: [{ loc: page.locator(".blueprint").filter({ hasText: /Not ready/ }).first(), label: "Not ready: VARIA names the problem" }, { loc: fix, label: "Fix the named versions" }],
@@ -208,12 +208,22 @@ try {
     await go("/report");
   }
   const checks = page.locator(".blueprint").filter({ hasText: /The four checks/i }).last();
-  await shot("report", {
-    perspective: "Instructor", title: "Step 4 · Check the versions",
-    text: `The integrity report shows the four checks from the research: the versions look different, measure the same skill, can be graded with one rubric, and are equally hard to read. Release is only offered when the checks pass (or you give a written reason).`,
-    marks: [{ loc: page.locator("[data-walk='release']"), label: "Ready to release: press Release" }, { loc: checks, label: "The four integrity checks from the research, with their numbers" }],
-    scrollTo: page.locator("[data-walk='release']"),
-  });
+  const releasable = (await page.getByRole("button", { name: /^Release \d+ versions$/ }).count()) > 0;
+  if (releasable) {
+    await shot("report", {
+      perspective: "Instructor", title: "Step 4 · Check the versions",
+      text: `The integrity report shows the four checks from the research: the versions look different, measure the same skill, can be graded with one rubric, and are equally hard to read. Release is offered because the checks pass.`,
+      marks: [{ loc: page.locator("[data-walk='release']"), label: "Ready to release: press Release" }, { loc: checks, label: "The four integrity checks, with their numbers" }],
+      scrollTo: page.locator("[data-walk='release']"),
+    });
+  } else {
+    await shot("report", {
+      perspective: "Instructor", title: "Step 4 · Still short? Release with a written reason, or fix again",
+      text: `After the fixes, one version was still just below the "same skill" bar. You can press Fix again, edit that version yourself, or release anyway with a written reason. For this walkthrough we release with a reason, which goes on the record and shows up in the college's compliance console.`,
+      marks: [{ loc: page.getByRole("button", { name: /Release (all \d+ )?anyway/ }).first(), label: "Release anyway (needs a reason)" }, { loc: checks, label: "The four integrity checks, with their numbers" }],
+      scrollTo: page.getByRole("button", { name: /Release (all \d+ )?anyway/ }).first(),
+    });
+  }
   const st1 = await ws();
   const run = st1.runs.find((r) => r.id === st1.activeRunId);
   // a peek at two versions side by side

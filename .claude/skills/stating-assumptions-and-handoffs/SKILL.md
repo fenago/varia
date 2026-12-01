@@ -30,7 +30,8 @@ Only the orchestrator (Marisol) calls other agents; in the app the user can ask 
 | Papers and venues | `publication-lead` |
 | Equity, UDL, accessibility | `equity-udl-specialist` |
 | Canvas course build | `instructional-designer` |
-| Faculty adoption | `faculty-development-lead` |
+| Faculty adoption, training | `faculty-development-lead` |
+| Rollout plan, scale and cost per student, value propositions, adoption objections | `operationalization-lead` |
 | Roadmap and scope | `product-lead` |
 | Employers, rubric sign-off | `employer-partnerships-lead` |
 | Credentials, Open Badges | `credentials-specialist` |
@@ -45,7 +46,9 @@ Only the orchestrator (Marisol) calls other agents; in the app the user can ask 
 | Canvas LTI | `lms-integration-engineer` |
 | Dashboards, data pipeline | `learning-analytics-engineer` |
 | Security, keys, student data | `security-privacy-engineer` |
-| Screens, usability | `ux-accessibility-designer` |
+| Accessibility (WCAG), screen-reader and contrast sign-off | `ux-accessibility-designer` |
+| Usability, flows, onboarding, information architecture | `ux-designer` |
+| Visual design, glass, motion, 21st.dev / React Bits components | `ui-designer` |
 | Stress test | `red-team-skeptic` |
 | Simulated reactions | `stakeholder-panel` |
 | New or better agents and skills | `meta-agent` |

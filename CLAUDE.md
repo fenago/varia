@@ -407,12 +407,12 @@ behavioural copy-resistance study, any server component.
 
 ## Expert team and the Agents tab
 
-A team of 31 AI expert agents ("synthetic employees") for VARIA, the AIAA research, the grant cohort and the community around it. The same files drive Claude Code and the app's **Agents** tab (`/agents`).
+A team of 34 AI expert agents (plus 9 project-team perspective twins, off by default) ("synthetic employees") for VARIA, the AIAA research, the grant cohort and the community around it. The same files drive Claude Code and the app's **Agents** tab (`/agents`).
 
 | Path | What it is |
 |---|---|
-| `.claude/agents/` | 31 subagents (Claude Code format). `orchestrator` (Marisol) is the only one that calls others; every expert has `disallowedTools: Agent` and writes `HANDOFF → agent-name: question` lines |
-| `.claude/skills/` | 49 skills (Agent Skills format, gerund names) preloaded by the agents |
+| `.claude/agents/` | 43 subagents (Claude Code format): 34 experts plus 9 project-team twins. `orchestrator` (Marisol) is the only one that calls others; every expert has `disallowedTools: Agent` and writes `HANDOFF → agent-name: question` lines |
+| `.claude/skills/` | 57 skills (Agent Skills format, gerund names) preloaded by the agents |
 | `knowledge/<agent>/` | Each agent's own documents, read before every answer; the app's **Add knowledge** commits here |
 | `docs/team/` | Research pack every agent reads (context, app, Dr. Lee's video transcript, people, decision log, roster, agent brains) plus `paper/paper_final.md` |
 | `scripts/validate_team.py` | Checks agents and skills against the official formats and the roster; run after any change |
