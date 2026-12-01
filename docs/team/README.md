@@ -9,7 +9,7 @@ Every agent reads this folder (after its own `knowledge/<agent>/` folder) before
 | `varia-explainer-video.md` | Transcript of Dr. Lee's 7½-minute video explaining VARIA, in his own words |
 | `people.md` | People, roles, programs, cohort and stakeholder profiles (public, professional information only) |
 | `decision-log.md` | Decisions made and pending |
-| `expert-roster.md` | The 43 agents (34 experts plus 9 project-team twins) and 57 skills, with who uses what |
+| `expert-roster.md` | The 44 agents (35 experts incl. ★ Paloma, plus 9 project-team twins) and 59 skills, with who uses what |
 | `agent-brains.md` | Which model each agent runs on and why |
 | `how-to-talk-to-your-experts.md` | How to ask the team, in the app and in Claude Code |
 | `../../paper/paper_final.md` | **The VARIA paper** (Lee, 2026): the benchmark, the 600-variant pilot, all results, limitations and the pre-registered follow-up |

@@ -89,6 +89,7 @@ export const DEFAULT_VOICES: Record<string, string> = {
   "red-team-skeptic": "aura-2-zeus-en",
   "stakeholder-panel": "aura-2-andromeda-en",
   "operationalization-lead": "aura-2-janus-en",
+  "getting-started-guide": "aura-2-thalia-en",
   "ui-designer": "aura-2-amalthea-en",
   "ux-designer": "aura-2-hyperion-en",
   // Project-team perspective twins (off by default). Gendered voices only where the person's own org bio makes pronouns clear

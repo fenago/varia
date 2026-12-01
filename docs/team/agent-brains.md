@@ -40,6 +40,7 @@ Rule of thumb: use Opus where a wrong answer is expensive (synthesis, research c
 | `operationalization-lead` | Esteban | opus | Judgment-heavy: synthesis, research claims, measurement, policy or risk (rollout and adoption claims to decision-makers must stay honest about the evidence) |
 | `ui-designer` | Yuki | sonnet | Fast, specialist drafting and analysis |
 | `ux-designer` | Amara | sonnet | Fast, specialist drafting and analysis |
+| `getting-started-guide` | Paloma | opus | Judgment-heavy: the front door; turns vague ideas into exact, honest plans across roles |
 | `pumariega-twin` | Madeline Pumariega (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
 | `delgado-twin` | Antonio Delgado (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
 | `crowley-gonsoulin-twin` | Amy Crowley-Gonsoulin (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |

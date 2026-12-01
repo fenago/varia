@@ -10,6 +10,7 @@ export const STARTERS: { group: string; items: { label: string; q: string }[] }[
       { label: "How does this work?", q: "How does this work? Explain VARIA in plain language for someone who has never used it: what it does, who it's for and what happens step by step." },
       { label: "What would I actually do as an instructor?", q: "I teach a course. What would I actually do, step by step, to use VARIA with my next assignment, and how much of my time does it take?" },
       { label: "Why would an employer care?", q: "Why would an employer care about VARIA, and how is it different from a regular internship?" },
+      { label: "★ I have an idea: walk me through it", q: "I have an idea for using VARIA and I've never used it. Walk me through exactly what to do, step by step, who does what, and what comes back. Ask me what you need to know first." },
     ],
   },
   {

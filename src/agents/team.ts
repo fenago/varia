@@ -24,6 +24,7 @@ export const SKEPTIC = "red-team-skeptic";
 export const NOT_ROUTABLE = new Set([NIA, SKEPTIC, "meta-agent", ...TEAM.filter((a) => a.domain === "Project team").map((a) => a.name)]);
 
 export const GROUPS: [string, string[]][] = [
+  ["★ Start here", ["Start here"]],
   ["Leadership", ["Leadership"]],
   ["Research & pedagogy", ["Research & pedagogy"]],
   ["Teaching & faculty", ["Teaching & faculty"]],

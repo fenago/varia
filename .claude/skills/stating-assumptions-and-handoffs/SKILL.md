@@ -19,6 +19,7 @@ Only the orchestrator (Marisol) calls other agents; in the app the user can ask 
 
 | Need | Agent |
 |---|---|
+| How someone gets started; turning an idea into steps in the app | `getting-started-guide` |
 | What the paper found, claims, or doesn't | `varia-research-expert` |
 | Dr. Lee's view or voice | `dr-lee-twin` |
 | Architecture, build vs. buy | `solutions-architect` |

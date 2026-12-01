@@ -423,3 +423,9 @@ body.ag-noscroll { overflow: hidden; }
 .ag-prompt-tag.is-shared { border-color: var(--color-pass, #3d6b4d); color: var(--color-pass, #3d6b4d); }
 .ag-prompt-text { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; resize: vertical; min-height: 220px; }
 .ag-prompt-meta { font-size: 12px; margin: 4px 0 6px; }
+
+/* ★ Start here */
+.ag-group-star { border: 1px solid color-mix(in srgb, #c99a2e 55%, transparent); background: color-mix(in srgb, #c99a2e 9%, transparent); padding: 4px 2px 6px; margin-top: 10px; }
+.ag-group-star .ag-group-toggle { color: #8a6416; font-weight: 700; }
+:root[data-theme="dark"] .ag-group-star .ag-group-toggle { color: #e2bd62; }
+.ag-avatar.c-yellow { background: #a87a1c; color: #fff; }

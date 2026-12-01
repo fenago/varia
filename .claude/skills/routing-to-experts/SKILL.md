@@ -22,6 +22,7 @@ description: "Chooses the fewest VARIA experts that cover a question, writes eac
 | Question type | Experts |
 |---|---|
 | Plan the pilot course | authentic-assessment-scholar, instructional-designer, dbr-methodologist, employer-partnerships-lead |
+| ★ "How do I use this / engage with this?", a newcomer's idea, "what would I do step by step?" | getting-started-guide (+ the specialist the idea needs, e.g. employer-partnerships-lead, instructional-designer, privacy-compliance-counsel) |
 | Is this variant set fair? | psychometrician, varia-research-expert, equity-udl-specialist |
 | Employer session | employer-partnerships-lead, authentic-assessment-scholar, credentials-specialist |
 | Paper or conference talk | varia-research-expert, publication-lead or communications-lead, dr-lee-twin |

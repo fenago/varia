@@ -149,7 +149,7 @@ function Sidebar({ selected, onSelect, open }: { selected: string; onSelect: (s:
         </span>
       </button>
       {groups.map(([label, list]) => (
-        <div key={label} className="ag-group">
+        <div key={label} className={`ag-group ${label.startsWith("★") ? "ag-group-star" : ""}`}>
           <GroupHead label={label} count={list.length} open={isOpen(label)} onToggle={() => toggleGroup(label)} />
           {isOpen(label) && list.map((a) => (
             <button key={a.name} type="button" className={`ag-agent ${selected === a.name ? "is-active" : ""}`} onClick={() => onSelect(a.name)} title={`${a.voice}\n\n${a.style}`}>
@@ -320,6 +320,14 @@ function useAutoScroll(dep: unknown) {
 
 const errText = (err: unknown) => ((err as Error)?.name === "AbortError" ? "Stopped." : (err as Error)?.message || String(err));
 
+const GUIDE_STARTERS = [
+  "I'm a math professor at Miami Dade College. One of my students is interning at a defense contractor, working on reliability analysis. What exactly do we need to do, and how does it come back to the company?",
+  "I'm an instructor and I've never used VARIA. I have one assignment I give every term. What do I do first?",
+  "I run faculty development (CIOL). How do I run a one-hour workshop so faculty can try VARIA?",
+  "I'm a hiring manager at a local employer. How do I bring a real problem and see the students' work?",
+  "I'm a dean. What would a pilot in two or three courses look like, and how would I monitor it?",
+];
+
 // ---------- one expert ----------
 function ExpertChat({ agent }: { agent: AgentInfo }) {
   const messages = useConversations((s) => s.chats[agent.name]) ?? [];
@@ -366,6 +374,16 @@ function ExpertChat({ agent }: { agent: AgentInfo }) {
           <div className="ag-empty">
             <p>Ask {agent.persona} anything in their area.</p>
             <p className="text-muted">{agent.description}</p>
+            {agent.name === "getting-started-guide" && (
+              <div className="ag-starters" style={{ marginTop: 10 }}>
+                <div className="ag-starter-label">Try an idea</div>
+                <div className="ag-starter-row">
+                  {GUIDE_STARTERS.map((q) => (
+                    <button key={q} type="button" className="ag-starter" disabled={busy} onClick={() => ask(q)}>{q}</button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
         {messages.map((m, i) => (
