@@ -49,8 +49,8 @@ ${rubric([
     course: "COP 3530 · Data Structures and Software Design (B.S. Applied AI)",
     professor: "a computer science professor",
     employer: "Coral Ledger Payments",
-    threat: /someone else.s answer/i,
-    threatLabel: "Passing off someone else's answer",
+    threat: /fair, defensible grade/i,
+    threatLabel: "Getting a fair, defensible grade",
     roster: [["Diaz, Mateo", "md@students.mdc.example"], ["Edwards, Kayla", "ke@students.mdc.example"], ["Fernandes, Luis", "lf@students.mdc.example"]],
     assignment: `# Assignment 5 — Code review of a rate limiter for Coral Ledger Payments (12 points)
 
@@ -84,8 +84,8 @@ ${rubric([
     course: "MAP 2302 · Applied Mathematics for Operations (A.S. Business Intelligence)",
     professor: "an applied mathematics professor",
     employer: "Biscayne Freight Logistics",
-    threat: /someone else.s answer/i,
-    threatLabel: "Passing off someone else's answer",
+    threat: /fair, defensible grade/i,
+    threatLabel: "Getting a fair, defensible grade",
     roster: [["Garcia, Sofia", "sg@students.mdc.example"], ["Hassan, Omar", "oh@students.mdc.example"], ["Ivanova, Mira", "mi@students.mdc.example"]],
     assignment: `# Assignment 2 — Truck-mix optimization for Biscayne Freight Logistics (12 points)
 
@@ -119,8 +119,8 @@ ${rubric([
     course: "AMH 2020 · United States History since 1877",
     professor: "a history professor",
     employer: "Coral Coast Heritage Trust",
-    threat: /someone else.s answer/i,
-    threatLabel: "Passing off someone else's answer",
+    threat: /fair, defensible grade/i,
+    threatLabel: "Getting a fair, defensible grade",
     roster: [["Jackson, Imani", "ij@students.mdc.example"], ["Kowalski, Adam", "ak@students.mdc.example"], ["Lopez, Valeria", "vl@students.mdc.example"]],
     assignment: `# Assignment 4 — Constructing a historical argument from primary sources: the 1926 Miami hurricane (12 points)
 

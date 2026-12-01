@@ -34,6 +34,7 @@ import Agents from "./pages/Agents";
 import Strategy from "./pages/Strategy";
 import Value from "./pages/Value";
 import Guides from "./pages/Guides";
+import CanvasBuilder from "./pages/CanvasBuilder";
 
 export type PageKey =
   | "home"
@@ -67,6 +68,7 @@ export type PageKey =
   | "strategy"
   | "value"
   | "guides"
+  | "canvas"
   | "agents";
 
 /** Crumb + title per page, copied from the mockup's PAGES map. */
@@ -102,6 +104,7 @@ export const PAGES: Record<PageKey, { crumb: string; title: string; path: string
   strategy: { crumb: "Oversight", title: "The strategy behind the outcomes", path: "/strategy" },
   value: { crumb: "Orientation", title: "The bridge between classroom and workplace", path: "/value" },
   guides: { crumb: "Orientation", title: "Guides: experience it yourself", path: "/guides" },
+  canvas: { crumb: "Canvas", title: "Build a Canvas assignment", path: "/canvas" },
   agents: { crumb: "Expert team", title: "Ask the VARIA expert team", path: "/agents" },
 };
 
@@ -142,6 +145,7 @@ export function App() {
           <Route path="/strategy" element={<Strategy />} />
           <Route path="/value" element={<Value />} />
           <Route path="/guides" element={<Guides />} />
+          <Route path="/canvas" element={<CanvasBuilder />} />
           <Route path="/agents" element={<Agents />} />
           <Route path="/for" element={<For />} />
           <Route path="/for/:audience" element={<For />} />

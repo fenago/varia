@@ -104,14 +104,7 @@ try {
   await go("/import");
   await page.evaluate(() => { localStorage.removeItem("varia.workspace.v1"); });
   await go("/import");
-  // Put this guide's course on the workspace so every page shows it.
-  const [code, ...rest] = C.course.split(" · ");
-  await page.evaluate(({ code, title }) => {
-    const raw = JSON.parse(localStorage.getItem("varia.workspace.v1"));
-    raw.state.course = { ...raw.state.course, code, title, term: "Spring 2027" };
-    localStorage.setItem("varia.workspace.v1", JSON.stringify(raw));
-  }, { code, title: rest.join(" · ").replace(/ \(.*\)$/, "") });
-  await go("/import");
+
   const sw = page.locator("[data-walk='upload-own']").getByRole("button", { name: /Switch to this/ });
   if (await sw.count()) { await sw.click(); await page.waitForTimeout(600); }
   const drop = page.locator(".va-drop").first();
@@ -132,6 +125,15 @@ try {
   });
   await page.getByRole("button", { name: /Looks right, continue/ }).click();
   await page.waitForURL("**/blueprint", { timeout: 15000 });
+  // Put this guide's course on the workspace so every page shows it.
+  const [code, ...rest] = C.course.split(" · ");
+  await page.evaluate(({ code, title }) => {
+    const raw = JSON.parse(localStorage.getItem("varia.workspace.v1"));
+    if (!raw) return;
+    raw.state.course = { ...raw.state.course, code, title, term: "Spring 2027" };
+    localStorage.setItem("varia.workspace.v1", JSON.stringify(raw));
+  }, { code, title: rest.join(" · ").replace(/ \(.*\)$/, "") });
+  await go("/blueprint");
   await page.waitForTimeout(800);
   await shot("blueprint", {
     perspective: "Instructor", title: "Step 2 · Check what we found",
@@ -186,6 +188,25 @@ try {
     }, null, { timeout: 600000, polling: 2000 }).catch(() => {});
     await go("/report");
   }
+  // If the checks block release, show it, let VARIA fix the named versions, and show the result.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const fix = page.getByRole("button", { name: /Fix the named versions/ });
+    if (!(await fix.count())) break;
+    await shot(attempt ? "not-ready-again" : "not-ready", {
+      perspective: "Instructor", title: "Step 4 · When a check fails, VARIA says which versions and fixes them",
+      text: `Here one check didn't pass: some versions drifted from the skill the rubric grades. VARIA won't release them as they are. Press Fix the named versions and it rewrites just those, then checks the whole set again. (Release anyway is there too, but it needs a written reason that goes on the record.)`,
+      marks: [{ loc: page.locator(".blueprint").filter({ hasText: /Not ready/ }).first(), label: "Not ready: VARIA names the problem" }, { loc: fix, label: "Fix the named versions" }],
+      scrollTo: fix,
+    });
+    await fix.click();
+    await page.waitForTimeout(6000);
+    await page.waitForFunction(() => {
+      const st = JSON.parse(localStorage.getItem("varia.workspace.v1")).state;
+      const r = st.runs.find((x) => x.id === st.activeRunId);
+      return r && ["complete", "partial", "failed", "cancelled"].includes(r.status);
+    }, null, { timeout: 900000, polling: 3000 }).catch(() => {});
+    await go("/report");
+  }
   const checks = page.locator(".blueprint").filter({ hasText: /The four checks/i }).last();
   await shot("report", {
     perspective: "Instructor", title: "Step 4 · Check the versions",
@@ -211,7 +232,7 @@ try {
   const releaseBtn = page.getByRole("button", { name: /^Release \d+ versions$/ });
   if (await releaseBtn.count()) await releaseBtn.click();
   else {
-    await page.getByRole("button", { name: /^Release all \d+ anyway$/ }).click();
+    await page.getByRole("button", { name: /Release (all \d+ )?anyway/ }).first().click();
     await page.locator("textarea").last().fill("Guide walkthrough: releasing to show the rest of the flow.");
     await page.getByRole("button", { name: /Release with this reason/ }).click();
   }

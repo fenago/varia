@@ -945,3 +945,35 @@ h2, h3 { text-wrap: balance; }
 .va-theme-toggle button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; position: relative; z-index: 1; }
 .va-theme-toggle button.is-on:focus-visible { outline-color: var(--color-text); }
 @media (pointer: coarse) { .va-theme-toggle button { width: 44px; height: 40px; } }
+
+/* Canvas assignment builder */
+.va-cb-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .va-cb-grid { grid-template-columns: minmax(0, 1fr); } }
+.va-cb-chat { display: flex; flex-direction: column; height: min(78vh, 760px); }
+.va-cb-msgs { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.va-cb-msg { max-width: 88%; padding: 10px 13px; font-size: 15.5px; line-height: 1.55; border: 1px solid var(--color-divider); }
+.va-cb-msg p { margin: 0 0 6px; } .va-cb-msg p:last-child { margin-bottom: 0; }
+.va-cb-msg ul, .va-cb-msg ol { margin: 4px 0 6px; padding-left: 20px; }
+.va-cb-msg.is-assistant { align-self: flex-start; background: var(--color-card, #fff); }
+.va-cb-msg.is-user { align-self: flex-end; background: var(--color-accent-100); border-color: var(--color-accent-300); }
+.va-cb-typing { color: var(--color-neutral-600); font-style: italic; }
+.va-cb-starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.va-cb-error { color: var(--color-fail, #8d4a3c); font-size: 14.5px; }
+.va-cb-composer { display: flex; gap: 8px; align-items: flex-end; padding: 12px 14px; border-top: 1px solid var(--color-divider); }
+.va-cb-composer textarea { flex: 1; resize: vertical; min-height: 60px; }
+.va-cb-voice { font-size: 13px; color: var(--color-neutral-700); margin: 0; padding: 0 14px 10px; }
+.va-cb-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 10px; font-size: 15px; }
+.va-cb-facts dt { color: var(--color-neutral-700); font-family: var(--font-heading); letter-spacing: .04em; text-transform: uppercase; font-size: 12.5px; padding-top: 2px; }
+.va-cb-facts dd { margin: 0; }
+.va-cb-details { margin-top: 8px; border-top: 1px solid var(--color-divider); padding-top: 8px; }
+.va-cb-details summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+.va-cb-details .ag-md { font-size: 14.5px; line-height: 1.55; max-height: 320px; overflow: auto; }
+.va-cb-rubric { border-collapse: collapse; font-size: 13px; }
+.va-cb-rubric th, .va-cb-rubric td { border: 1px solid var(--color-divider); padding: 5px 7px; vertical-align: top; text-align: left; }
+.va-cb-problems { margin: 10px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--color-watch, #8a6d2f); }
+.va-cb-steplist { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; }
+.va-cb-steplist b { display: block; }
+.va-cb-steps.is-highlight { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.va-cb-details .ag-md h1, .va-cb-details .ag-md h2 { font-size: 17px; margin: 10px 0 4px; }
+.va-cb-details .ag-md h3, .va-cb-details .ag-md h4 { font-size: 15.5px; margin: 8px 0 4px; }
+.va-cb-msg h1, .va-cb-msg h2, .va-cb-msg h3 { font-size: 16px; margin: 6px 0 4px; }

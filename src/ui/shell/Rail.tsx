@@ -48,6 +48,10 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
     heading: "Setup",
     items: [{ to: "/settings", label: "API keys & models" }],
   },
+  {
+    heading: "Canvas",
+    items: [{ to: "/canvas", label: "Build a Canvas assignment" }],
+  },
 ];
 
 /** Sections start open, except the instructor steps (a section opens itself while you're on one of its pages). */
