@@ -15,7 +15,7 @@ import { speak, speakSummary, voiceFor, autoReadEnabled } from "../voice";
 import { Markdown, Avatar, ModelBadge, Shiny, SpotlightCard, ClickSpark } from "./fx";
 import { SpeakButton, VoiceBar, VoicePicker, NiaListen } from "./VoiceControls";
 import LiveView, { type LiveRun } from "./LiveView";
-import { Composer, EXAMPLES } from "./Composer";
+import { Composer, Starters } from "./Composer";
 import "./agents.css";
 
 export const TEAM_ID = "__team__";
@@ -415,10 +415,8 @@ function TeamChat() {
       <div className="ag-messages" ref={scrollRef}>
         {runs.length === 0 && (
           <div className="ag-empty">
-            <p>Ask a question that spans several areas. {ORCH.persona} will bring in the right experts and give you one answer. For example:</p>
-            {EXAMPLES.map((q) => (
-              <button key={q} type="button" className="ag-example-inline" onClick={() => !busy && ask(q)}>“{q}”</button>
-            ))}
+            <p>Ask anything. {ORCH.persona} will bring in the right experts and give you one answer. Or press a question to start:</p>
+            <Starters onAsk={(q) => !busy && ask(q)} disabled={busy} />
           </div>
         )}
         {runs.map((r) => <TeamRunView key={r.id} run={r} />)}

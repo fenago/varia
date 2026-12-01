@@ -2,11 +2,46 @@ import { useState } from "react";
 import { MicButton } from "./VoiceControls";
 import { reduceMotion } from "./fx";
 
-export const EXAMPLES = [
-  "Plan the first employer co-design session for the ML lending fairness audit: agenda, who to invite, and what we need employers to sign off.",
-  "What exactly did the VARIA paper find about few-shot prompting, and what does it mean for a high-stakes final exam?",
-  "Design the spring pilot as a design-based research study: research questions, data, IRB steps and the equity analysis.",
+/** Starter questions: one click sends the full question. `label` is what the button shows. */
+export const STARTERS: { group: string; items: { label: string; q: string }[] }[] = [
+  {
+    group: "New to VARIA? Start here",
+    items: [
+      { label: "How does this work?", q: "How does this work? Explain VARIA in plain language for someone who has never used it: what it does, who it's for and what happens step by step." },
+      { label: "What would I actually do as an instructor?", q: "I teach a course. What would I actually do, step by step, to use VARIA with my next assignment, and how much of my time does it take?" },
+      { label: "Why would an employer care?", q: "Why would an employer care about VARIA, and how is it different from a regular internship?" },
+    ],
+  },
+  {
+    group: "Go deeper",
+    items: [
+      { label: "Plan the first employer co-design session", q: "Plan the first employer co-design session for the ML lending fairness audit: agenda, who to invite, and what we need employers to sign off." },
+      { label: "What did the paper find about few-shot prompting?", q: "What exactly did the VARIA paper find about few-shot prompting, and what does it mean for a high-stakes final exam?" },
+      { label: "Design the spring pilot as a research study", q: "Design the spring pilot as a design-based research study: research questions, data, IRB steps and the equity analysis." },
+    ],
+  },
 ];
+export const EXAMPLES = STARTERS.flatMap((g) => g.items.map((i) => i.q));
+
+/** Starter questions as one-click buttons, in two groups. */
+export function Starters({ onAsk, disabled, className = "" }: { onAsk: (q: string) => void; disabled?: boolean; className?: string }) {
+  return (
+    <div className={`ag-starters ${className}`}>
+      {STARTERS.map((g) => (
+        <div key={g.group} className="ag-starter-group">
+          <div className="ag-starter-label">{g.group}</div>
+          <div className="ag-starter-row">
+            {g.items.map((it) => (
+              <button key={it.label} type="button" className="ag-starter" title={it.q} disabled={disabled} onClick={() => onAsk(it.q)}>
+                {it.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // ---------- composer ----------
 export function Composer({ onSend, busy, onStop, placeholder, persona }: { onSend: (t: string) => void; busy: boolean; onStop: () => void; placeholder: string; persona: string }) {

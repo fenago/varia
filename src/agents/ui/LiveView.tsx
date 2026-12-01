@@ -9,7 +9,7 @@ import { streamAgent, expertBrief, routeQuestion, reactTo, redTeamPrompt, synthe
 import { speakSummary, voiceFor, autoReadEnabled } from "../voice";
 import { Markdown, Avatar, ModelBadge, Shiny, CountUp, Decrypted, BlurText, SpotlightCard, BorderBeam, Ripple, Confetti, reduceMotion, type ConfettiHandle } from "./fx";
 import { NiaListen } from "./VoiceControls";
-import { Composer, EXAMPLES } from "./Composer";
+import { Composer, Starters } from "./Composer";
 
 type Phase = "routing" | "briefing" | "working" | "debate" | "replies" | "redteam" | "synthesis" | "done" | "error";
 type LinkStance = "brief" | "agree" | "challenge" | "question" | "build" | "reply" | "redteam" | "synth";
@@ -532,18 +532,6 @@ export default function LiveView({ runs, setRuns }: { runs: LiveRun[]; setRuns: 
             {!run && (
               <div className="ag-live-empty">
                 <BlurText className="ag-live-empty-title" text={`Ask ${ORCH.persona} anything. Watch the team work, debate and agree on one answer.`} />
-                {EXAMPLES.map((q) => (
-                  <SpotlightCard
-                    key={q}
-                    className="ag-live-example"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => !busy && ask(q)}
-                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !busy && (e.preventDefault(), ask(q))}
-                  >
-                    {q}
-                  </SpotlightCard>
-                ))}
               </div>
             )}
             {run && selected && <Drawer run={run} agent={selected} onClose={() => setSelected(null)} />}
@@ -589,6 +577,7 @@ export default function LiveView({ runs, setRuns }: { runs: LiveRun[]; setRuns: 
           </div>
         )}
       </div>
+      {!run && <Starters onAsk={(q) => !busy && ask(q)} disabled={busy} className="is-strip" />}
       <Composer onSend={ask} busy={busy} onStop={() => abort.current?.abort()} persona={ORCH.persona} placeholder={`Ask ${ORCH.persona} and watch the team work…  (Enter to send, Shift+Enter for a new line)`} />
     </>
   );
