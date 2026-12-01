@@ -18,6 +18,7 @@ import { useSettings } from "@lib/store/settings";
 import { makeClient } from "@lib/llm/client";
 import { BY_NAME, NIA, NOT_ROUTABLE, SKEPTIC, TEAM } from "./team";
 import { twinsForRun, twinBrief } from "./projectTeam";
+import { effectivePrompt } from "./promptOverrides";
 
 type Tier = "opus" | "sonnet" | "haiku";
 type Effort = "low" | "medium" | "high";
@@ -41,6 +42,8 @@ export class AgentError extends Error {
 interface PromptBundle {
   research: string;
   agents: Record<string, string>;
+  /** Each agent's own instructions, the first part of its prompt (editable in the app). */
+  bodies: Record<string, string>;
 }
 let promptsP: Promise<PromptBundle> | null = null;
 export function loadPrompts(): Promise<PromptBundle> {
@@ -96,8 +99,9 @@ function toAgentError(err: unknown): AgentError {
 /** System prompt: research pack first (identical for every agent → cached and shared), then the agent. */
 async function systemFor(agent: string, extra = ""): Promise<Anthropic.Beta.Messages.BetaTextBlockParam[]> {
   const p = await loadPrompts();
-  const own = p.agents[agent];
-  if (!own) throw new AgentError(`Unknown expert: ${agent}`);
+  const full = p.agents[agent];
+  if (!full) throw new AgentError(`Unknown expert: ${agent}`);
+  const own = effectivePrompt(agent, full, p.bodies?.[agent] ?? "");
   return [
     { type: "text", text: `# Research pack (docs/team/ and the VARIA paper, December 2026)\n\n${p.research}`, cache_control: { type: "ephemeral" } },
     { type: "text", text: own + extra, cache_control: { type: "ephemeral" } },

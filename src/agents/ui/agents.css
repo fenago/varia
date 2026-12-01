@@ -416,3 +416,10 @@ body.ag-noscroll { overflow: hidden; }
 .ag-md th, .ag-md td { border: 1px solid var(--color-divider); padding: 6px 9px; text-align: left; vertical-align: top; }
 .ag-md th { background: var(--color-accent-100); font-weight: 600; }
 .ag-md h2:first-child, .ag-md h3:first-child { margin-top: 0; }
+
+/* system prompt editor */
+.ag-prompt summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ag-prompt-tag { font-size: 11.5px; padding: 1px 7px; border: 1px solid var(--color-watch, #8a6d2f); color: var(--color-watch, #8a6d2f); text-transform: uppercase; letter-spacing: .05em; font-family: var(--font-heading); }
+.ag-prompt-tag.is-shared { border-color: var(--color-pass, #3d6b4d); color: var(--color-pass, #3d6b4d); }
+.ag-prompt-text { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; resize: vertical; min-height: 220px; }
+.ag-prompt-meta { font-size: 12px; margin: 4px 0 6px; }

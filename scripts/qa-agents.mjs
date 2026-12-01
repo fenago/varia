@@ -87,6 +87,7 @@ await page.route("**/api/anthropic/**", async (route) => {
   const body = route.request().postDataJSON();
   calls.urls = [...(calls.urls || []), route.request().url().replace(/^https?:\/\/[^/]+/, "")];
   calls.keyHeaders = [...(calls.keyHeaders || []), route.request().headers()["x-api-key"]];
+  calls.systems = [...(calls.systems || []), (Array.isArray(body.system) ? body.system.map((b) => b.text).join("\n") : String(body.system || ""))];
   calls.anthropic.push({ model: body.model, stream: !!body.stream, effort: body.output_config?.effort, format: !!body.output_config?.format, cached: Array.isArray(body.system) && body.system.every((b) => b.cache_control), fallbacks: body.fallbacks, betaHeader: route.request().headers()["anthropic-beta"] });
   let r = anthropicReply(body);
   if (body.stream && !r.stream) r = { stream: streamBody(body.model, r.content.map((c) => c.text).join("")) };
@@ -181,6 +182,23 @@ await step("one expert: Dr. Lee Twin chat", async () => {
   await page.locator(".ag-msg.is-assistant .ag-md").first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${OUT}/08-twin-chat.png` });
+});
+
+await step("edit the system prompt (this browser) and it is used", async () => {
+  await page.locator(".ag-prompt > summary").first().click();
+  const ta = page.locator(".ag-prompt-text").first();
+  await ta.waitFor({ timeout: 15000 });
+  await ta.fill((await ta.inputValue()) + "\n\nQA-MARKER: always answer in exactly three bullet points.");
+  await page.getByRole("button", { name: "Try in this browser" }).click();
+  await page.getByText("edited in this browser").first().waitFor();
+  const before = calls.anthropic.length;
+  calls.lastSystem = "";
+  await page.locator(".ag-composer textarea").fill("Quick check.");
+  await page.locator(".ag-composer textarea").press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".ag-msg.is-assistant").length >= 2, null, { timeout: 30000 });
+  if (!(calls.systems || []).slice(before).some((t) => t.includes("QA-MARKER"))) throw new Error("edited prompt not sent");
+  await page.locator(".ag-prompt").first().screenshot({ path: `${OUT}/08b-prompt-editor.png` });
+  await page.getByRole("button", { name: "Reset to default" }).click();
 });
 
 await step("add knowledge commits to GitHub", async () => {

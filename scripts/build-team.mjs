@@ -86,6 +86,7 @@ for (const line of read("docs", "team", "expert-roster.md").split("\n")) {
 
 const team = [];
 const prompts = {};
+const bodies = {}; // each agent's own instructions (the editable part), without skills or knowledge
 for (const file of fs.readdirSync(path.join(ROOT, ".claude", "agents")).filter((f) => f.endsWith(".md")).sort()) {
   const { data, content } = frontmatter(read(".claude", "agents", file));
   const name = data.name;
@@ -111,6 +112,7 @@ for (const file of fs.readdirSync(path.join(ROOT, ".claude", "agents")).filter((
       : `<document path="${rel}">(binary file, not available in the web app)</document>`;
   });
 
+  bodies[name] = content.trim();
   prompts[name] = [
     content.trim(),
     WEB_NOTE,
@@ -146,4 +148,4 @@ const write = (file, obj) => {
   fs.writeFileSync(p, JSON.stringify(obj) + "\n");
   return `${path.relative(ROOT, p)} (${Math.round(fs.statSync(p).size / 1024)} KB)`;
 };
-console.log(`Team: ${team.length} agents\n  ${write("team.json", team)}\n  ${write("prompts.json", { research, agents: prompts })}`);
+console.log(`Team: ${team.length} agents\n  ${write("team.json", team)}\n  ${write("prompts.json", { research, agents: prompts, bodies })}`);

@@ -16,6 +16,7 @@ import { Markdown, Avatar, ModelBadge, Shiny, SpotlightCard, ClickSpark } from "
 import { SpeakButton, VoiceBar, VoicePicker, NiaListen } from "./VoiceControls";
 import LiveView, { type LiveRun } from "./LiveView";
 import { Composer, Starters } from "./Composer";
+import { PromptEditor } from "./PromptEditor";
 import { PROJECT_TEAM, MAX_TWINS_PER_RUN, useProjectTeam } from "../projectTeam";
 import "./agents.css";
 
@@ -296,9 +297,11 @@ function AgentHeader({ agent, team }: { agent: AgentInfo; team: boolean }) {
               <p className="ag-meta text-muted"><b>Skills:</b> {agent.skills.join(", ")}</p>
               <p className="ag-meta text-muted"><b>Knowledge folder:</b> {docs.length ? docs.join(", ") : "no documents yet"}</p>
             </details>
+            <PromptEditor agent={agent} />
             <KnowledgePanel agent={agent} />
           </>
         )}
+        {team && <PromptEditor agent={agent} />}
         <VoicePicker agent={agent} />
         <VoiceBar />
       </div>
