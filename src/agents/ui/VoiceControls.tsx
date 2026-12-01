@@ -119,7 +119,7 @@ export function NiaListen({ id, text, question, persona, agent = "orchestrator" 
         <button
           type="button"
           className={`ag-speak is-summary ${mine ? "is-active" : ""}`}
-          onClick={() => (mine ? stopSpeaking() : speakSummary(sumId, text, voiceFor(agent), question))}
+          onClick={() => (mine ? stopSpeaking() : speakSummary(sumId, text, voiceFor(agent), question, agent))}
           aria-label={label}
           title={label}
           aria-pressed={mine}
@@ -154,7 +154,7 @@ export function VoiceBar() {
         <label className="ag-switch" htmlFor={id}>
           <input id={id} type="checkbox" role="switch" checked={prefs.autoRead} onChange={(e) => setAutoRead(e.target.checked)} />
           <span className="ag-track" aria-hidden="true"><span className="ag-thumb" /></span>
-          <span>Read answers aloud</span>
+          <span>Speak a 15–30 second summary of each answer</span>
         </label>
       ) : (
         <span className="ag-voice-note">Voice isn't available on this site yet · you can keep typing.</span>

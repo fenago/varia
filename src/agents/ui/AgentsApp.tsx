@@ -346,7 +346,8 @@ function ExpertChat({ agent }: { agent: AgentInfo }) {
       });
       const note = done.stopReason === "max_tokens" ? "\n\n*(Answer reached the length limit.)*" : "";
       setMessages([...history, { role: "assistant", content: answer + note }]);
-      if (autoReadEnabled()) speak(`${agent.name}-${history.length}`, answer, voiceFor(agent.name));
+      // Default: the expert's own 15–30 second spoken summary (the full answer stays on screen).
+      if (autoReadEnabled()) speakSummary(`${agent.name}-${history.length}-summary`, answer, voiceFor(agent.name), history[history.length - 1]?.content ?? "", agent.name);
     } catch (err) {
       if ((err as Error).name !== "AbortError") setError(errText(err));
       setMessages(answer ? [...history, { role: "assistant", content: answer + "\n\n*(Incomplete.)*" }] : history.slice(0, -1));
@@ -369,7 +370,9 @@ function ExpertChat({ agent }: { agent: AgentInfo }) {
             {m.role === "assistant" && <Avatar agent={agent} size={30} />}
             <div className="ag-bubble">
               {m.role === "assistant" ? (m.content ? <Markdown text={m.content} /> : <Shiny className="ag-thinking" text={`${agent.persona} is thinking…`} />) : <p>{m.content}</p>}
-              {m.role === "assistant" && !m.pending && <SpeakButton id={`${agent.name}-${i}`} text={m.content} agent={agent.name} persona={agent.persona} />}
+              {m.role === "assistant" && !m.pending && (
+                <NiaListen id={`${agent.name}-${i}`} text={m.content} question={messages[i - 1]?.content ?? ""} persona={agent.persona} agent={agent.name} />
+              )}
             </div>
           </div>
         ))}

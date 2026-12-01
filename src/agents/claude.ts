@@ -323,15 +323,23 @@ const MIN_WORDS = 40;
 const MAX_WORDS = 70;
 const HARD_CAP = 75;
 
-const SUMMARY_SYSTEM = `You are Marisol, the orchestrator of Dr. Ernesto Lee's expert team for VARIA, Miami Dade College's app for fair, construct-equivalent assessment versions. You are about to say your answer out loud.
+function summarySystem(agent: string): string {
+  const a = BY_NAME[agent] ?? BY_NAME[NIA];
+  const who =
+    agent === NIA
+      ? "You are Marisol, the orchestrator of Dr. Ernesto Lee's expert team"
+      : `You are ${a.persona}, ${a.title}, on Dr. Ernesto Lee's expert team`;
+  const sim = /simulated|twin|panel/i.test(`${a.persona} ${a.title} ${agent}`) ? "\n- You are a simulation: open with a few words that say so (for example \"Speaking as a simulated perspective,\")." : "";
+  return `${who} for VARIA, Miami Dade College's app for fair, construct-equivalent assessment versions. You are about to say your answer out loud.
 
 Write a spoken summary of the answer you are given:
 - ${MIN_WORDS} to ${MAX_WORDS} words. Never more than ${MAX_WORDS}. That is 15 to 30 seconds spoken.
 - Start with the recommendation in one sentence. Then the one or two reasons that matter most. End with the single next step.
 - Plain spoken English, first person, warm and confident. No markdown, bullets, headings, links, tables, abbreviations without a spoken form, or parentheses.
 - Say numbers the way a person would ("about eighty-eight out of a hundred", "four to six weeks").
-- Use only facts that are in the answer. Don't add new claims, and keep any "this isn't legal advice" caveat if the answer has one, in a few words.
+- Use only facts that are in the answer. Don't add new claims, and keep any "this isn't legal advice" caveat if the answer has one, in a few words.${sim}
 Return only the words to be spoken.`;
+}
 
 /** Trim to whole sentences within the hard cap, so playback never runs past ~30 seconds. */
 export function capWords(text: string, max = HARD_CAP): string {
@@ -343,17 +351,17 @@ export function capWords(text: string, max = HARD_CAP): string {
   return end > cut.length * 0.5 ? cut.slice(0, end + 1) : cut.replace(/[,;:]?$/, ".");
 }
 
-export async function summarizeForSpeech(text: string, question = ""): Promise<{ summary: string; seconds: number }> {
+export async function summarizeForSpeech(text: string, question = "", agent: string = NIA): Promise<{ summary: string; seconds: number }> {
   try {
     const params = withFallback("sonnet", {
       model: MODEL_IDS.sonnet,
       max_tokens: 400,
-      system: SUMMARY_SYSTEM,
+      system: summarySystem(agent),
       output_config: { effort: "low" as Effort },
       messages: [
         {
           role: "user" as const,
-          content: `${question ? `The question was:\n${clip(question, 4_000)}\n\n` : ""}Your full answer:\n\n${clip(text, 40_000)}\n\nNow write what you'll say out loud.`,
+          content: `${question ? `The question was:\n${clip(question, 4_000)}\n\n` : ""}Your full answer:\n\n${clip(text.replace(/```[\s\S]*?```/g, "[visual]"), 40_000)}\n\nNow write what you'll say out loud.`,
         },
       ],
     });

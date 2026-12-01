@@ -42,7 +42,7 @@ interface Prefs {
   voices: Record<string, string>;
   autoRead: boolean;
 }
-let prefs: Prefs = { voices: store<Record<string, string>>(VOICE_KEY, {}), autoRead: store(AUTO_KEY, false) };
+let prefs: Prefs = { voices: store<Record<string, string>>(VOICE_KEY, {}), autoRead: store(AUTO_KEY, true) };
 const prefListeners = new Set<() => void>();
 const emitPrefs = () => prefListeners.forEach((l) => l());
 
@@ -340,10 +340,10 @@ export function useSummary(id: string): Summary | null {
     },
   );
 }
-export function getSummary(id: string, text: string, question: string): Promise<Summary> {
+export function getSummary(id: string, text: string, question: string, agent = "orchestrator"): Promise<Summary> {
   const have = summaries.get(id);
   if (have) return have instanceof Promise ? have : Promise.resolve(have);
-  const p = summarizeForSpeech(text, question);
+  const p = summarizeForSpeech(text, question, agent);
   summaries.set(id, p);
   p.then(
     (v) => {
@@ -354,13 +354,13 @@ export function getSummary(id: string, text: string, question: string): Promise<
   );
   return p;
 }
-/** Write (once) and read Marisol's 15–30 second summary aloud. Without a Deepgram key, it shows as text. */
-export async function speakSummary(id: string, text: string, voice: string, question = ""): Promise<void> {
+/** Write (once) and read the speaker's 15–30 second summary aloud. Without voice on the site, it shows as text. */
+export async function speakSummary(id: string, text: string, voice: string, question = "", agent = "orchestrator"): Promise<void> {
   stopSpeaking();
   const mine = ++session;
   setPlayback({ id, state: "loading", error: "" });
   try {
-    const { summary } = await getSummary(id, text, question);
+    const { summary } = await getSummary(id, text, question, agent);
     if (mine !== session) return;
     if (!voiceEnabled()) return setPlayback({ id: null, state: "idle" });
     return speak(id, summary, voice);
