@@ -95,7 +95,7 @@ export default function Credential() {
               )}
             </>
           )}
-          {error && <p style={{ margin: "10px 0 0", color: "#8d4a3c", fontSize: 15 }}>{error}</p>}
+          {error && <p style={{ margin: "10px 0 0", color: "var(--color-fail)", fontSize: 15 }}>{error}</p>}
         </Blueprint>
       </div>
     );

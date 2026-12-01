@@ -71,7 +71,7 @@ src/
     store/                    # D  zustand stores, seed data, run orchestrator
       workspace.ts  settings.ts  seed.ts  seedVariants.ts  orchestrator.ts  selectors.ts  ids.ts
   ui/
-    styles/tokens.css         # verbatim DS (do not edit)
+    styles/tokens.css         # verbatim DS + appended dark theme (never change the originals)
     styles/app.css            # A  va-* classes from the mockup + layout
     shell/{Layout,Rail,Header}.tsx     # A
     components/               # A  Blueprint, Pill, StatTile, DataTable, CheckBar, SegScale, FileDrop, Field, EmptyState, ProgressBlock
@@ -274,7 +274,10 @@ canonical solution rewritten into the variant's scenario. It is required: it fee
 
 ### Design system rules (Industry)
 
-- `tokens.css` is verbatim; never edit it. Every colour, font, spacing, radius, shadow is a
+- `tokens.css` is the design system copied verbatim, plus (2026-12-01) appended additions only: the dark theme
+  (`:root[data-theme="dark"]`, set by `src/lib/theme.ts`: Light / Dark / System in the header) and the tokens
+  `--color-card`, `--color-rail`, `--color-on-accent`, `--color-pass|watch|fail` (+ `-bg`). Never change the
+  original light values. Every colour, font, spacing, radius, shadow is a
   `var(--*)`. Sanctioned literal colours: the three status colours, and the rail palette
   (`#b7c6d6`, `#7f95ac`, `#6d8299`, `#8fa8bf`, `#d5e0ea`, white on `--color-accent-900`) exactly
   as the mockup uses them.

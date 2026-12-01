@@ -8,6 +8,19 @@
   --color-accent: #5980a6;
   --color-accent-2: #728fab;
   --color-divider: color-mix(in srgb, #1d1f20 16%, transparent);
+  /* Raised surface (inputs, popovers, feed panels) and the always-dark ink
+     used by the rail and the dark hero blocks. Added for the theme switch. */
+  --color-card: #fff;
+  --color-rail: #1d2d3d;
+  --color-on-accent: #f2f2f3;
+
+  /* Status colours (pass / watch / fail) and their tints. */
+  --color-pass: #3d6b4d;
+  --color-watch: #8a6d2f;
+  --color-fail: #8d4a3c;
+  --color-pass-bg: color-mix(in srgb, #3d6b4d 6%, transparent);
+  --color-watch-bg: color-mix(in srgb, #8a6d2f 7%, transparent);
+  --color-fail-bg: color-mix(in srgb, #8d4a3c 7%, transparent);
 
   /* Tonal ramps — generated in OKLCH on one shared lightness scale, so the
      same step of any role matches the others in visual value. */
@@ -284,3 +297,73 @@ textarea.input { min-height: 90px; resize: vertical; }
 .btn-primary { border-color: var(--color-accent); }
 .btn-ghost { border-color: transparent; }
 
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Dark theme — set by src/lib/theme.ts (and the inline script in index.html)
+   as <html data-theme="dark">. Same steel accent, square corners and
+   blueprint marks; the ramps are inverted so step 100 is a dark tinted
+   surface and step 900 is light text, which keeps every
+   "background: -100; color: -800" pairing legible.
+   ══════════════════════════════════════════════════════════════════════ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #16191c;
+  --color-surface: #1d2125;
+  --color-card: #23272c;
+  --color-text: #e3e5e8;
+  --color-accent: #5980a6;
+  --color-accent-2: #728fab;
+  --color-divider: color-mix(in srgb, #e3e5e8 20%, transparent);
+  --color-rail: #1d2d3d;
+  --color-on-accent: #fff;
+
+  --color-neutral-100: #23262b;
+  --color-neutral-200: #2c3035;
+  --color-neutral-300: #3a3e44;
+  --color-neutral-400: #50555b;
+  --color-neutral-500: #6d7278;
+  --color-neutral-600: #969a9f;
+  --color-neutral-700: #b2b5b9;
+  --color-neutral-800: #cbcdd0;
+  --color-neutral-900: #e3e4e7;
+
+  --color-accent-100: #1b2835;
+  --color-accent-200: #223449;
+  --color-accent-300: #2d4660;
+  --color-accent-400: #3f5f80;
+  --color-accent-500: #5980a6;
+  --color-accent-600: #7b9cbe;
+  --color-accent-700: #9bbad9;
+  --color-accent-800: #bed5ec;
+  --color-accent-900: #e0edfa;
+
+  --color-accent-2-100: #1c2731;
+  --color-accent-2-200: #233242;
+  --color-accent-2-300: #2f4256;
+  --color-accent-2-400: #445b72;
+  --color-accent-2-500: #627d98;
+  --color-accent-2-600: #819ebb;
+  --color-accent-2-700: #a1bcd5;
+  --color-accent-2-800: #c0d4e8;
+  --color-accent-2-900: #dfebf6;
+
+  --color-pass: #7fb891;
+  --color-watch: #d6b56c;
+  --color-fail: #e59682;
+  --color-pass-bg: color-mix(in srgb, #7fb891 11%, transparent);
+  --color-watch-bg: color-mix(in srgb, #d6b56c 11%, transparent);
+  --color-fail-bg: color-mix(in srgb, #e59682 11%, transparent);
+
+  --shadow-sm: 0 0 0 1px color-mix(in srgb, #fff 4%, transparent), 0 1px 2px rgba(0, 0, 0, .45);
+  --shadow-md: 0 0 0 1px color-mix(in srgb, #fff 5%, transparent), 0 3px 10px rgba(0, 0, 0, .5);
+  --shadow-lg: 0 0 0 1px color-mix(in srgb, #fff 6%, transparent), 0 12px 32px rgba(0, 0, 0, .6);
+}
+/* Accent buttons keep white text; links lift to the light accent step. */
+:root[data-theme="dark"] .btn-primary,
+:root[data-theme="dark"] .seg-opt:has(input:checked) { color: #fff; }
+:root[data-theme="dark"] .btn-primary:hover { background: #4d7298; }
+:root[data-theme="dark"] .btn-primary:active { background: #446588; }
+:where(:root[data-theme="dark"]) a { color: var(--color-accent-700); }
+:root[data-theme="dark"] .btn-ghost,
+:root[data-theme="dark"] .card-kicker,
+:root[data-theme="dark"] .tag-outline { color: var(--color-accent-700); }

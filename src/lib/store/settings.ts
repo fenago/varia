@@ -184,7 +184,17 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: LS_KEY,
-      version: 1,
+      version: 2,
+      // v2 (2026-12-01): the defaults moved to Claude Opus 5.5 / Sonnet 5.5; carry old default picks forward.
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Record<string, unknown>;
+        if (version < 2) {
+          const up: Record<string, string> = { "claude-opus-5": "claude-opus-5-5", "claude-sonnet-5": "claude-sonnet-5-5" };
+          if (typeof p.generatorModel === "string" && up[p.generatorModel]) p.generatorModel = up[p.generatorModel];
+          if (typeof p.judgeModel === "string" && up[p.judgeModel]) p.judgeModel = up[p.judgeModel];
+        }
+        return p as never;
+      },
       storage: createJSONStorage(() => mergedStorage),
       partialize: (s) => ({
         apiKey: s.apiKey,

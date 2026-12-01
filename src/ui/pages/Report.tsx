@@ -13,7 +13,7 @@ import { cosine, isScorable, tfidfVectors } from "@lib/metrics";
 import { FRONTIER_BAND, STRATEGY_LABELS } from "@shared/thresholds";
 import type { Check, Property, Quantity, Run, Variant } from "@shared/types";
 
-const RED = "#8d4a3c";
+const RED = "var(--color-fail)";
 const ORDER: Property[] = ["p1", "p2", "p3", "p4"];
 const IN_FLIGHT = new Set(["queued", "generating", "judging", "scoring"]);
 const AXES = [90, 393, 696, 999];
@@ -446,10 +446,10 @@ export default function Report() {
                 <g className="va-ax">
                   {AXES.map((x) => <line key={x} x1={x} y1={30} x2={x} y2={210} />)}
                 </g>
-                <g fill="#1d1f20" fontFamily="Barlow Condensed" fontSize={13} textAnchor="middle">
+                <g fill="var(--color-text)" fontFamily="Barlow Condensed" fontSize={13} textAnchor="middle">
                   {AXES.map((x, i) => <text key={x} x={x} y={232}>{AXIS_LABELS[i]}</text>)}
                 </g>
-                <g fill="none" stroke="#5980a6" strokeWidth={1} opacity={0.33}>
+                <g fill="none" stroke="var(--color-accent)" strokeWidth={1} opacity={0.33}>
                   {lines.filter((l) => !l.outlier).map((l) => <polyline key={l.id} points={l.points} />)}
                 </g>
                 <g fill="none" stroke={RED} strokeWidth={1.8}>
@@ -460,7 +460,7 @@ export default function Report() {
                     <text x={994} y={206}>{outliers.join(", ")}</text>
                   </g>
                 )}
-                <g fill="#1d1f20" opacity={0.5} fontFamily="Barlow" fontSize={10} textAnchor="end">
+                <g fill="var(--color-text)" opacity={0.5} fontFamily="Barlow" fontSize={10} textAnchor="end">
                   <text x={82} y={34}>better</text><text x={82} y={212}>worse</text>
                 </g>
               </svg>

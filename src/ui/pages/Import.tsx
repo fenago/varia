@@ -16,9 +16,9 @@ import { INGEST_GUIDANCE } from "@shared/ingest-guidance";
 type Phase = "idle" | "reading" | "extracting" | "ready" | "error";
 type Choice = "sample" | "upload";
 
-const RED = "#8d4a3c";
-const GREEN = "#3d6b4d";
-const AMBER = "#8a6d2f";
+const RED = "var(--color-fail)";
+const GREEN = "var(--color-pass)";
+const AMBER = "var(--color-watch)";
 
 function kb(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;

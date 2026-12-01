@@ -3,7 +3,7 @@
  * shape it needs and the first-party price per million tokens.
  *
  * Prices and capabilities come from the `claude-api` skill's model table
- * (cached 2026-06-24). Cache reads are 0.1× input on every model except the
+ * (cached 2026-06-24; Opus 5.5 and Sonnet 5.5 added 2026-12-01). Cache reads are 0.1× input on every model except the
  * Fable tier: Fable 5.1 reads at $0.25/MTok, Fable 5 at $1.00/MTok. Cache
  * writes (5-minute) are 1.25× input everywhere.
  */
@@ -93,12 +93,31 @@ export const MODEL_CATALOG: ModelSpec[] = [
     note: "previous Fable release",
   },
   {
+    id: "claude-opus-5-5",
+    label: "Claude Opus 5.5",
+    family: "opus",
+    generation: "5",
+    roles: BOTH,
+    defaultFor: "generator",
+    thinking: "always",
+    supportsEffort: true,
+    supportsSampling: false,
+    needsRefusalFallback: true,
+    contextTokens: 1_000_000,
+    maxOutputTokens: 128_000,
+    priceInPerM: 4,
+    priceOutPerM: 20,
+    priceCacheReadPerM: 0.2,
+    priceCacheWritePerM: 5,
+    minCacheTokens: 512,
+    note: "default generator · current Opus",
+  },
+  {
     id: "claude-opus-5",
     label: "Claude Opus 5",
     family: "opus",
     generation: "5",
     roles: BOTH,
-    defaultFor: "generator",
     thinking: "adaptive",
     supportsEffort: true,
     supportsSampling: false,
@@ -110,7 +129,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     priceCacheReadPerM: 0.5,
     priceCacheWritePerM: 6.25,
     minCacheTokens: 512,
-    note: "default generator",
+    note: "previous Opus 5 release",
   },
   {
     id: "claude-opus-4-8",
@@ -170,12 +189,31 @@ export const MODEL_CATALOG: ModelSpec[] = [
     note: "older Opus",
   },
   {
+    id: "claude-sonnet-5-5",
+    label: "Claude Sonnet 5.5",
+    family: "sonnet",
+    generation: "5",
+    roles: BOTH,
+    defaultFor: "judge",
+    thinking: "adaptive",
+    supportsEffort: true,
+    supportsSampling: false,
+    needsRefusalFallback: true,
+    contextTokens: 1_000_000,
+    maxOutputTokens: 128_000,
+    priceInPerM: 2,
+    priceOutPerM: 10,
+    priceCacheReadPerM: 0.1,
+    priceCacheWritePerM: 2.5,
+    minCacheTokens: 1024,
+    note: "default judge · current Sonnet",
+  },
+  {
     id: "claude-sonnet-5",
     label: "Claude Sonnet 5",
     family: "sonnet",
     generation: "5",
     roles: BOTH,
-    defaultFor: "judge",
     thinking: "adaptive",
     supportsEffort: true,
     supportsSampling: false,
@@ -187,7 +225,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     priceCacheReadPerM: 0.2,
     priceCacheWritePerM: 2.5,
     minCacheTokens: 1024,
-    note: "default judge",
+    note: "previous Sonnet 5 release",
   },
   {
     id: "claude-sonnet-4-6",
@@ -409,8 +447,8 @@ export const RUN_PRESETS: Record<Exclude<RunPreset, "custom">, RunPresetSpec> = 
   "high-stakes": {
     id: "high-stakes",
     label: "High-stakes",
-    generator: "claude-opus-5",
-    judge: "claude-sonnet-5",
+    generator: "claude-opus-5-5",
+    judge: "claude-sonnet-5-5",
     judgeSamples: 5,
     strategy: "structured-cot",
     claim: "Highest construct fidelity",
@@ -418,8 +456,8 @@ export const RUN_PRESETS: Record<Exclude<RunPreset, "custom">, RunPresetSpec> = 
   formative: {
     id: "formative",
     label: "Formative",
-    generator: "claude-sonnet-5",
-    judge: "claude-sonnet-5",
+    generator: "claude-sonnet-5-5",
+    judge: "claude-sonnet-5-5",
     judgeSamples: 3,
     strategy: "dimension-preserving",
     claim: "Surface separation",

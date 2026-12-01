@@ -104,6 +104,14 @@ try {
   await go("/import");
   await page.evaluate(() => { localStorage.removeItem("varia.workspace.v1"); });
   await go("/import");
+  // Put this guide's course on the workspace so every page shows it.
+  const [code, ...rest] = C.course.split(" · ");
+  await page.evaluate(({ code, title }) => {
+    const raw = JSON.parse(localStorage.getItem("varia.workspace.v1"));
+    raw.state.course = { ...raw.state.course, code, title, term: "Spring 2027" };
+    localStorage.setItem("varia.workspace.v1", JSON.stringify(raw));
+  }, { code, title: rest.join(" · ").replace(/ \(.*\)$/, "") });
+  await go("/import");
   const sw = page.locator("[data-walk='upload-own']").getByRole("button", { name: /Switch to this/ });
   if (await sw.count()) { await sw.click(); await page.waitForTimeout(600); }
   const drop = page.locator(".va-drop").first();
@@ -286,15 +294,6 @@ try {
     perspective: "Employer", title: "An employer verifies the record",
     text: `An employer who receives the record can verify it in one click: the signature proves it came from the college and hasn't been changed. No phone calls, no transcripts.`,
     marks: [{ loc: page.getByText("Record verified").first(), label: "Verified: issued by the college, unchanged" }],
-  });
-  await opt("talent", async () => {
-  await go("/talent");
-  const cand = page.locator("[data-walk='candidates']");
-  await shot("talent", {
-    perspective: "Employer", title: "The employer sees candidates who did their kind of work",
-    text: `In the talent view, the employer sees students who completed an assessment built on a real problem like theirs, with rubric scores they helped validate, and can endorse the work.`,
-    marks: [{ loc: cand, label: "Candidates with verified work" }, { loc: page.locator("[data-walk='endorse']"), label: "Endorse a work sample" }], scrollTo: cand,
-  });
   });
   await opt("employer", async () => {
   await go("/employer");

@@ -14,8 +14,8 @@ import { currentThresholds } from "@lib/store/selectors";
 import { GENERATOR_MODELS, JUDGE_MODELS, type AdvancedRunOptions, type Strategy, type ThreatProfile } from "@shared/types";
 import { RUN_PRESETS, modelCaveat, modelOptionText, modelsByFamily, type ModelRole, type RunPreset } from "@shared/models";
 
-const RED = "#8d4a3c";
-const AMBER = "#8a6d2f";
+const RED = "var(--color-fail)";
+const AMBER = "var(--color-watch)";
 const IN_FLIGHT = new Set(["queued", "generating", "judging", "scoring"]);
 
 function modelLabel(id: string): string {
@@ -127,6 +127,8 @@ export default function Generate() {
   /** Choosing a worry picks the preset (models, judge samples) and the strategy. */
   function chooseWorry(w: Worry) {
     setWorry(w);
+    // The worry sets the strategy and the judge; the generator stays the model picked in the header.
+    const keep = settings.generatorModel;
     if (w === "copying") {
       settings.setPreset("formative");
       setJudgeSamplesLocal(RUN_PRESETS.formative.judgeSamples);
@@ -134,6 +136,7 @@ export default function Generate() {
       settings.setPreset("high-stakes");
       setJudgeSamplesLocal(RUN_PRESETS["high-stakes"].judgeSamples);
     }
+    if (w !== "manual" && keep && keep !== useSettings.getState().generatorModel) useSettings.getState().setModels({ generatorModel: keep });
   }
 
   function changeJudgeSamples(raw: number) {

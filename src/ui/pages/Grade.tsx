@@ -23,7 +23,7 @@ import {
 import type { LevelScore } from "@shared/types";
 import { getProvider, useSettings } from "@lib/store/settings";
 
-const RED = "#8d4a3c";
+const RED = "var(--color-fail)";
 
 function paragraphs(text: string) {
   return text
@@ -228,7 +228,7 @@ function GradeView({ variantId }: { variantId: string }) {
           What the student handed in <Info term="submission" />
         </div>
         {submission?.origin === "ai-sample" && (
-          <div className="va-surface-box" style={{ marginBottom: 10, fontSize: 15, borderLeft: "2px solid #8a6d2f" }}>
+          <div className="va-surface-box" style={{ marginBottom: 10, fontSize: 15, borderLeft: "2px solid var(--color-watch)" }}>
             <strong>This is an AI-written sample, not a student's work.</strong> <Info term="ai-sample" /> A model wrote it at the {submission.sampleTier} tier so the demo has something to grade. The grade shown is a suggestion until you save one.
           </div>
         )}
@@ -433,7 +433,7 @@ function GradeView({ variantId }: { variantId: string }) {
                 </button>
               )}
               {evidenceError && (
-                <div style={{ color: "#8d4a3c", fontSize: 14, marginTop: 6 }}>{evidenceError}</div>
+                <div style={{ color: "var(--color-fail)", fontSize: 14, marginTop: 6 }}>{evidenceError}</div>
               )}
             </div>
           )}

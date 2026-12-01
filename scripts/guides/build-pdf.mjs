@@ -19,7 +19,9 @@ for (const slug of readdirSync(IN)) {
   const C = COURSES.find((c) => c.slug === slug);
   const img = (f) => `data:image/jpeg;base64,${readFileSync(`${dir}/${f}`).toString("base64")}`;
   const persp = [...new Set(data.steps.map((s) => s.perspective))];
-  const checks = (data.report?.checks || []).map((c) => `<li><b>${esc(c.p)}</b> · ${esc(c.gate)} <span>${esc(c.label)}</span></li>`).join("");
+  const NAMES = { p1: "Versions look different", p2: "Same skill measured", p3: "One rubric grades them all", p4: "Equally hard to read" };
+  const GATE = { pass: "passed", fail: "did not pass", advisory: "estimated (advisory)", watch: "watch" };
+  const checks = (data.report?.checks || []).map((c) => `<li><b>${esc(NAMES[String(c.p).toLowerCase()] || c.p)}</b> · ${esc(GATE[c.gate] || c.gate)} <span>(${esc(c.label)})</span></li>`).join("");
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   @page { size: 11in 8.5in; margin: 0.45in 0.5in; }
   * { box-sizing: border-box; }

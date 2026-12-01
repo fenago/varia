@@ -10,8 +10,8 @@ import { activeBlueprint, blueprintRowsForEmployer, employerFunnel, employerStat
 import { decodePackage, downloadJson, readFragmentParam, readJsonFile, reviewLink } from "@lib/share";
 import type { EmployerChallenge, EmployerPartner, EmployerValidation, ReviewResult } from "@shared/types";
 
-const RED = "#8d4a3c";
-const GREEN = "#3d6b4d";
+const RED = "var(--color-fail)";
+const GREEN = "var(--color-pass)";
 
 const STATUS: Record<BlueprintValidationStatus, { text: string; gate: PillGate }> = {
   validated: { text: "Validated", gate: "pass" },

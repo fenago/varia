@@ -285,7 +285,7 @@ function WorkSampleCard({ item, learnerId }: { item: PortfolioItem; learnerId: s
         </div>
       )}
 
-      {error && <div style={{ color: "#8d4a3c", fontSize: 14 }}>{error}</div>}
+      {error && <div style={{ color: "var(--color-fail)", fontSize: 14 }}>{error}</div>}
     </Blueprint>
   );
 }

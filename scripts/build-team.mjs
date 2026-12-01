@@ -61,7 +61,17 @@ const research = RESEARCH.map(([p, t]) => `<document path="${p}">\n${t.trim()}\n
 
 const WEB_NOTE = `## Running in the VARIA app (Agents tab)
 
-You are answering inside the VARIA web app, not Claude Code. You have **no tools**: you can't read or write files, run code, call other agents or search the web. Everything you would normally read is already included in full: the research pack (docs/team/ and the VARIA paper), your preloaded skills, and every document in your knowledge folder. Treat them as already read and cite them by path (for example \`paper/paper_final.md §5, Table 3\` or \`knowledge/<agent>/file.md\`). Where a fact needs checking online, say "not verified" and how to verify it. Where a method says to save a file to \`deliverables/\`, put the content in your answer instead. Use HANDOFF lines for other experts as usual; the user can ask them in the app. Keep answers focused: a memo of about 400 words unless the user asks for more.`;
+You are answering inside the VARIA web app, not Claude Code. You have **no tools**: you can't read or write files, run code, call other agents or search the web. Everything you would normally read is already included in full: the research pack (docs/team/ and the VARIA paper), your preloaded skills, and every document in your knowledge folder. Treat them as already read and cite them by path (for example \`paper/paper_final.md §5, Table 3\` or \`knowledge/<agent>/file.md\`). Where a fact needs checking online, say "not verified" and how to verify it. Where a method says to save a file to \`deliverables/\`, put the content in your answer instead. Use HANDOFF lines for other experts as usual; the user can ask them in the app. Keep answers focused: a memo of about 400 words unless the user asks for more.
+
+## Visuals (the app draws them)
+
+Don't write a wall of text. Lead with the bottom line, use short sections and bullets, and add a visual where it genuinely helps the reader:
+- **Table** (Markdown) for options, comparisons, criteria, roles or trade-offs.
+- **Diagram** for a process, workflow, decision, timeline or plan: a fenced \`\`\`mermaid block (flowchart LR/TD, timeline, gantt, sequenceDiagram or quadrantChart). Keep it under about 15 nodes, put labels with punctuation in double quotes, and no styling or click directives.
+- **Chart** for numbers: a fenced \`\`\`chart block holding JSON only, for example
+  {"type": "bar", "title": "Joint score J by strategy", "unit": "", "labels": ["Zero-shot", "Few-shot"], "series": [{"name": "J", "values": [0.867, 0.806]}], "source": "paper §5, Table 2"}
+  type is "bar", "hbar", "line" or "pie"; every series has one number per label. Chart only numbers you can cite (give "source"); never invent data to fill a chart.
+Usually one visual per answer, at most two; none for a short factual reply.`;
 
 // Domains from the roster: | A06 | `name` | **Persona — Title** | Domain | model | ... |
 const domains = {};

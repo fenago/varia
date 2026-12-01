@@ -62,7 +62,7 @@ function anthropicReply(body) {
   }
   if (body.stream) {
     if (sys.includes("Web app: synthesis step")) {
-      return { stream: streamBody(model, "**Answer:** Use zero-shot or structured chain-of-thought for a high-stakes final; few-shot buys diversity but fails difficulty parity in 7 of 9 cells.\n\n**What the experts found**\n- Sofía (varia-research-expert): few-shot lowers equivalence by 0.130 (p = 0.004).\n- Anand (psychometrician): gate on P1, P2, P4 individually.\n- Lena (instructional-designer): release through Canvas with the rubric visible.\n\n**Next steps**\n1. Pick structured CoT — Dr. Lee — this week.\n\n— Marisol, Expert Team Orchestrator") };
+      return { stream: streamBody(model, "## Executive summary\n- Use structured chain-of-thought for a high-stakes final.\n- Few-shot fails difficulty parity in 7 of 9 cells.\n- Next: Dr. Lee picks the strategy this week.\n\n```mermaid\nflowchart LR\n  A[\"Load assignment\"] --> B[\"Check blueprint\"] --> C[\"Make versions\"] --> D[\"Check versions\"] --> E[\"Release\"]\n```\n\n```chart\n{\"type\": \"bar\", \"title\": \"Joint score J by strategy\", \"labels\": [\"Zero-shot\", \"Structured CoT\", \"DPCG\", \"Few-shot\"], \"series\": [{\"name\": \"J\", \"values\": [0.867, 0.876, 0.819, 0.806]}], \"source\": \"paper §5, Table 2\"}\n```\n\n**Answer:** Use zero-shot or structured chain-of-thought for a high-stakes final; few-shot buys diversity but fails difficulty parity in 7 of 9 cells.\n\n**What the experts found**\n- Sofía (varia-research-expert): few-shot lowers equivalence by 0.130 (p = 0.004).\n- Anand (psychometrician): gate on P1, P2, P4 individually.\n- Lena (instructional-designer): release through Canvas with the rubric visible.\n\n**Next steps**\n1. Pick structured CoT — Dr. Lee — this week.\n\n— Marisol, Expert Team Orchestrator") };
     }
     if (sys.includes("Red Team Skeptic")) {
       return { stream: streamBody(model, "Verdict: Go with fixes. Weakest assumption: that the app's judge matches the paper's single set-level judge. Fix: say which thresholds.\n\n— Clarence, Red Team Skeptic") };
@@ -147,6 +147,16 @@ await step("live view: full team run", async () => {
   await page.screenshot({ path: `${OUT}/04-live-midrun.png` });
   await page.getByText("The team agrees").waitFor({ timeout: 90000 });
   await page.screenshot({ path: `${OUT}/05-live-done.png`, fullPage: true });
+});
+
+await step("visuals: diagram and chart render", async () => {
+  await page.locator(".ag-mermaid svg").first().waitFor({ timeout: 30000 });
+  await page.locator(".ag-chart svg").first().waitFor({ timeout: 10000 });
+  await page.locator(".ag-live-final").screenshot({ path: `${OUT}/05b-visuals.png` });
+  await page.evaluate(() => { localStorage.setItem("varia.theme", "dark"); document.documentElement.dataset.theme = "dark"; });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/05c-dark.png` });
+  await page.evaluate(() => { localStorage.setItem("varia.theme", "light"); document.documentElement.dataset.theme = "light"; });
 });
 
 await step("Marisol's spoken summary", async () => {

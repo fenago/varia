@@ -3,6 +3,7 @@ import { GENERATOR_MODELS } from "@shared/types";
 import { useSettings } from "@lib/store/settings";
 import { PAGES, pageKeyForPath } from "../router";
 import { usePageTitleOverride } from "./PageTitleContext";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Header() {
   const { pathname } = useLocation();
@@ -15,7 +16,6 @@ export function Header() {
   const settings = useSettings();
   const mode = settings?.mode ?? "demo";
   const modelId = settings?.generatorModel;
-  const modelLabel = GENERATOR_MODELS.find((m) => m.id === modelId)?.label ?? modelId ?? "";
 
   return (
     <header className="va-header">
@@ -24,11 +24,17 @@ export function Header() {
         <h4>{title}</h4>
       </div>
       <div className="va-header-right">
-        {mode === "live" && modelLabel ? (
-          <span className="tag tag-accent" title="Generator model from Settings">
-            {modelLabel}
-          </span>
-        ) : null}
+        <label className="va-model-pick" title={mode === "live" ? "The Claude model that reads assignments and writes the versions (the expert team uses its own models)" : "Used when assignments run for real"}>
+          <span className="va-model-pick-k">Model</span>
+          <select value={modelId} onChange={(e) => settings.setModels({ generatorModel: e.target.value })} aria-label="Claude model for VARIA">
+            {GENERATOR_MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <ThemeToggle />
       </div>
     </header>
   );

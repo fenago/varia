@@ -15,6 +15,12 @@ description: "Combines several expert memos (and any debate and red-team review)
 6. **Write one answer** in the orchestrator's output format, crediting experts by first name and agent name. Never put words in an expert's mouth; if a memo is missing, say so.
 7. **Propose decision-log entries** as pending (date, decision, source). Only Dr. Lee approves them.
 
+## Shape of the answer
+
+- **Executive summary first:** 3 to 5 bullets a busy dean could act on (the answer, the key reason, the main risk, the next step and owner).
+- **One visual where it helps:** a Mermaid diagram for a process, plan or timeline; a chart for numbers the experts cited (in the web app, a fenced `chart` JSON block); a table for options or trade-offs. Never chart invented numbers. Usually one, at most two.
+- Then the experts' findings, where they disagreed, and next steps, in short sections and bullets, not a wall of text.
+
 ## Quality bar
 
 - One recommendation, stated first.

@@ -8,7 +8,7 @@ import { decodePackage, downloadJson, readFragmentParam, readJsonFile, resultLin
 import { SATISFACTION_QUESTIONS } from "@shared/thresholds";
 import type { EmployerSatisfaction, EmployerValidation, Property, ReviewPackage, ReviewResult, ScenarioEdit, ValidationStatus } from "@shared/types";
 
-const RED = "#8d4a3c";
+const RED = "var(--color-fail)";
 
 type Origin = "workspace" | "link" | "file";
 type SurveyKey = (typeof SATISFACTION_QUESTIONS)[number]["key"];
@@ -471,7 +471,7 @@ export default function Review() {
           </Field>
         </div>
         {reviewerEmail.trim() && isConsumerMailbox(reviewerEmail) ? (
-          <div style={{ color: "#8a6d2f", fontSize: 14, marginTop: -4, marginBottom: 8 }}>
+          <div style={{ color: "var(--color-watch)", fontSize: 14, marginTop: -4, marginBottom: 8 }}>
             Use your work address at {organisation.trim() || "your organisation"} so this validation has a real signer.
           </div>
         ) : null}

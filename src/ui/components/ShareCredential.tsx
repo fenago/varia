@@ -133,7 +133,7 @@ export function ShareCredential({ credential, achievementName, endorsedBy, skill
               {copied ? "Copied" : "Copy verify link"}
             </button>
           </div>
-          {error && <span style={{ fontSize: 14, color: "#8d4a3c" }}>{error}</span>}
+          {error && <span style={{ fontSize: 14, color: "var(--color-fail)" }}>{error}</span>}
         </div>
       </div>
 

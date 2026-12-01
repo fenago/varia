@@ -18,7 +18,7 @@ body { background: var(--color-bg); color: var(--color-text); font-family: var(-
 .va-rail {
   width: 234px;
   flex: none;
-  background: var(--color-accent-900);
+  background: var(--color-rail);
   padding: 0 0 32px;
   display: flex;
   flex-direction: column;
@@ -131,9 +131,9 @@ a.tag { text-decoration: none; }
   border: 1px solid currentColor;
   white-space: nowrap;
 }
-.va-pass { color: #3d6b4d; }
-.va-fail { color: #8d4a3c; }
-.va-watch { color: #8a6d2f; }
+.va-pass { color: var(--color-pass); }
+.va-fail { color: var(--color-fail); }
+.va-watch { color: var(--color-watch); }
 .va-row:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); cursor: pointer; }
 .va-sel { background: var(--color-accent-100) !important; }
 .va-ax { stroke: var(--color-divider); stroke-width: 1; }
@@ -195,9 +195,9 @@ a.tag { text-decoration: none; }
 .va-stack { display: flex; flex-direction: column; }
 .va-row-flex { display: flex; align-items: baseline; gap: 10px; }
 .va-check { display: flex; gap: 8px; font-size: 15.5px; }
-.va-check-ok { color: #3d6b4d; }
-.va-check-warn { color: #8a6d2f; }
-.va-check-bad { color: #8d4a3c; }
+.va-check-ok { color: var(--color-pass); }
+.va-check-warn { color: var(--color-watch); }
+.va-check-bad { color: var(--color-fail); }
 .va-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 @media (max-width: 1140px) { .va-tiles { grid-template-columns: repeat(2, 1fr); } }
 .va-two { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
@@ -206,7 +206,7 @@ a.tag { text-decoration: none; }
 .va-page-narrow { max-width: 1080px; }
 .va-sticky { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 20px; }
 .va-dark {
-  background: var(--color-accent-900);
+  background: var(--color-rail);
   color: #fff;
 }
 .va-dark h3 { color: #fff; }
@@ -219,11 +219,11 @@ a.tag { text-decoration: none; }
 /* ── Check bar (report) ────────────────────────────────────────────────── */
 .va-checkbar { position: relative; height: 10px; background: var(--color-neutral-200); border: 1px solid var(--color-divider); }
 .va-checkbar-fill { position: absolute; inset: 0 auto 0 0; background: var(--color-accent); }
-.va-checkbar-fill.is-fail { background: #8d4a3c; }
+.va-checkbar-fill.is-fail { background: var(--color-fail); }
 .va-checkbar-fill.is-advisory { background: repeating-linear-gradient(90deg, var(--color-accent-400) 0 6px, transparent 6px 10px); }
 .va-checkbar-tick { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--color-text); }
 .va-check-note { font-size: 13px; margin-top: 4px; }
-.va-check-note.is-fail { color: #8d4a3c; }
+.va-check-note.is-fail { color: var(--color-fail); }
 
 /* ── Progress ──────────────────────────────────────────────────────────── */
 .va-progress { position: relative; height: 6px; background: var(--color-neutral-200); border: 1px solid var(--color-divider); }
@@ -238,7 +238,7 @@ a.tag { text-decoration: none; }
 .va-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: color-mix(in srgb, var(--color-accent-900) 55%, transparent);
+  background: color-mix(in srgb, var(--color-rail) 55%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -273,7 +273,7 @@ code, .va-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fo
   font-family: var(--font-body);
 }
 .va-review-bar {
-  background: var(--color-accent-900);
+  background: var(--color-rail);
   color: #fff;
   display: flex;
   align-items: center;
@@ -557,14 +557,14 @@ code, .va-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fo
 /* Wave 6b — progress you can see */
 .va-progress-headline { font-family: var(--font-heading); font-size: 19px; line-height: 1.15; }
 .va-progress-fill.is-running { background-image: linear-gradient(90deg, var(--color-accent) 0 60%, var(--color-accent-400) 60% 100%); background-size: 40px 100%; animation: va-progress-slide 1.2s linear infinite; }
-.va-progress-fill.is-fail { background: #8d4a3c; }
+.va-progress-fill.is-fail { background: var(--color-fail); }
 @keyframes va-progress-slide { from { background-position: 0 0; } to { background-position: 40px 0; } }
 @media (prefers-reduced-motion: reduce) { .va-progress-fill.is-running { animation: none; background-image: none; } .va-progress-fill { transition: none; } }
 .va-progress-now { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 8px 0 0; font-size: 14px; }
 .va-progress-now dt { font-family: var(--font-heading); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); align-self: baseline; }
 .va-progress-now dd { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
-.va-progress-warnings { margin: 8px 0 0; padding-left: 16px; font-size: 14px; color: #8a6d2f; display: flex; flex-direction: column; gap: 3px; }
-.va-progress-fatal { margin-top: 8px; font-size: 15px; color: #8d4a3c; border-left: 2px solid #8d4a3c; padding: 4px 10px; }
+.va-progress-warnings { margin: 8px 0 0; padding-left: 16px; font-size: 14px; color: var(--color-watch); display: flex; flex-direction: column; gap: 3px; }
+.va-progress-fatal { margin-top: 8px; font-size: 15px; color: var(--color-fail); border-left: 2px solid var(--color-fail); padding: 4px 10px; }
 .va-progress-compact { display: flex; align-items: center; gap: 10px; font-size: 14px; min-width: 0; }
 .va-progress-compact-head { font-family: var(--font-heading); font-size: 15.5px; white-space: nowrap; }
 .va-progress-strip { display: flex; align-items: center; gap: 12px; padding: 8px 32px; border-bottom: 1px solid var(--color-divider); background: var(--color-accent-100); font-size: 14px; text-decoration: none; color: var(--color-text); }
@@ -599,9 +599,9 @@ code, .va-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fo
 .va-stepintro-hidden { display: flex; align-items: center; gap: 12px; }
 .va-stepintro-show { cursor: pointer; background: transparent; }
 .va-verdict { border-width: 1px; }
-.va-verdict.is-pass { background: color-mix(in srgb, #3d6b4d 6%, transparent); }
-.va-verdict.is-watch { background: color-mix(in srgb, #8a6d2f 7%, transparent); }
-.va-verdict.is-fail { background: color-mix(in srgb, #8d4a3c 7%, transparent); }
+.va-verdict.is-pass { background: var(--color-pass-bg); }
+.va-verdict.is-watch { background: var(--color-watch-bg); }
+.va-verdict.is-fail { background: var(--color-fail-bg); }
 .va-verdict-top { margin-bottom: 8px; }
 .va-verdict-headline { font-family: var(--font-heading); font-size: 26px; line-height: 1.1; max-width: 30ch; }
 .va-verdict-body { font-size: 16px; line-height: 1.6; margin-top: 8px; max-width: 72ch; }
@@ -649,7 +649,7 @@ h2, h3 { text-wrap: balance; }
   .va-app { flex-direction: column; }
   .va-mobilebar {
     display: flex; align-items: center; gap: 12px;
-    background: var(--color-accent-900); color: #fff;
+    background: var(--color-rail); color: #fff;
     padding: 10px 16px; position: sticky; top: 0; z-index: 40;
     border-bottom: 1px solid rgba(255,255,255,.12);
   }
@@ -752,7 +752,7 @@ h2, h3 { text-wrap: balance; }
 
 /* Credential visuals: badge previews and the mock profile entry */
 .va-badge { display: block; }
-.va-badge-frame { position: relative; width: 100%; background: var(--color-accent-900); border: 1px solid var(--color-divider); overflow: hidden; }
+.va-badge-frame { position: relative; width: 100%; background: var(--color-rail); border: 1px solid var(--color-divider); overflow: hidden; }
 .va-badge-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .va-badge-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8fa8bf; font-family: var(--font-heading); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
 .va-badge-caption { margin-top: 6px; font-size: 13px; color: color-mix(in srgb, var(--color-text) 62%, transparent); line-height: 1.45; }
@@ -765,7 +765,7 @@ h2, h3 { text-wrap: balance; }
 .va-limock-card { background: #fff; border: 1px solid #d9dbde; padding: 14px 16px; color: #2b2f33; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .va-limock-head { font-size: 15px; font-weight: 600; color: #3a3f44; margin-bottom: 10px; }
 .va-limock-row { display: flex; gap: 12px; align-items: flex-start; }
-.va-limock-logo { width: 48px; height: 48px; flex: none; background: var(--color-accent-900); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-heading); font-size: 15px; letter-spacing: .06em; }
+.va-limock-logo { width: 48px; height: 48px; flex: none; background: var(--color-rail); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-heading); font-size: 15px; letter-spacing: .06em; }
 .va-limock-body { min-width: 0; }
 .va-limock-title { font-size: 15px; font-weight: 600; color: #1f2327; line-height: 1.3; }
 .va-limock-sub { font-size: 14px; color: #3a3f44; margin-top: 2px; }
@@ -845,7 +845,7 @@ h2, h3 { text-wrap: balance; }
 }
 
 /* Home page video */
-.va-video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--color-accent-900); }
+.va-video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--color-rail); }
 .va-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 /* Rail accordion */
@@ -924,3 +924,24 @@ h2, h3 { text-wrap: balance; }
 .va-guides-persp { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 @media (prefers-reduced-motion: reduce) { .va-guide-thumb img { transition: none; } }
 .va-guide-pending { display: flex; align-items: center; justify-content: center; font-family: var(--font-heading); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--color-neutral-700); }
+
+/* Header: model picker */
+.va-header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.va-model-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.va-model-pick-k { font-family: var(--font-heading); letter-spacing: .08em; text-transform: uppercase; font-size: 11.5px; color: var(--color-neutral-700); }
+.va-model-pick select { font: inherit; font-size: 13.5px; padding: 4px 26px 4px 8px; border: 1px solid var(--color-divider); background-color: var(--color-card, #fff); color: var(--color-text); border-radius: 0; cursor: pointer; }
+.va-model-pick select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+@media (max-width: 700px) { .va-model-pick-k { display: none; } }
+
+/* Theme toggle (Light / Dark / System) — sits in the header's right side */
+.va-theme-toggle { display: inline-flex; border: 1px solid var(--color-divider); background: var(--color-card); }
+.va-theme-toggle button {
+  display: inline-grid; place-items: center; width: 30px; height: 28px; padding: 0; margin: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--color-neutral-700); cursor: pointer;
+}
+.va-theme-toggle button + button { border-left: 1px solid var(--color-divider); }
+.va-theme-toggle button:hover:not(.is-on) { background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); }
+.va-theme-toggle button.is-on { background: var(--color-accent); color: #fff; }
+.va-theme-toggle button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; position: relative; z-index: 1; }
+.va-theme-toggle button.is-on:focus-visible { outline-color: var(--color-text); }
+@media (pointer: coarse) { .va-theme-toggle button { width: 44px; height: 40px; } }

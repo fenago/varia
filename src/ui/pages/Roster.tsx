@@ -433,7 +433,7 @@ export default function Roster() {
       </Blueprint>
 
       {(notice || error) && (
-        <div style={{ fontSize: 14, color: error ? "#8d4a3c" : undefined }} className={error ? undefined : "text-muted"}>
+        <div style={{ fontSize: 14, color: error ? "var(--color-fail)" : undefined }} className={error ? undefined : "text-muted"}>
           {error ?? notice}
         </div>
       )}

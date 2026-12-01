@@ -311,7 +311,7 @@ export function JourneyInfographic({ compact = false, className }: JourneyInfogr
             Print
           </button>
           <span className="text-muted" style={{ fontSize: 14 }}>The image is 2400 pixels wide, ready for a slide or a post.</span>
-          {err && <span style={{ color: "#8d4a3c", fontSize: 14 }}>{err}</span>}
+          {err && <span style={{ color: "var(--color-fail)", fontSize: 14 }}>{err}</span>}
         </div>
       )}
     </div>

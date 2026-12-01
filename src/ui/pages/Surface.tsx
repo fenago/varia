@@ -5,9 +5,9 @@ import { Blueprint, Info } from "@ui/components";
 import { useWorkspace } from "@lib/store/workspace";
 import { PILOT_CONDITIONS, PILOT_META, RECOMMENDED_BY_COURSE_TYPE, type PilotCondition } from "@shared/pilot";
 
-const RED = "#8d4a3c";
-const ACCENT = "#5980a6";
-const INK = "#1d1f20";
+const RED = "var(--color-fail)";
+const ACCENT = "var(--color-accent)";
+const INK = "var(--color-text)";
 
 // Mockup geometry: viewBox 700×430, x = cosine 0–0.6 → 70–670, y = equivalence 0–1 → 380–30.
 const X0 = 70;

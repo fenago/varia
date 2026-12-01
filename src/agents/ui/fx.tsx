@@ -10,13 +10,34 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import confetti from "canvas-confetti";
 import type { AgentInfo } from "../team";
+import { ChartBlock, MermaidBlock } from "./Visuals";
 
 export const reduceMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Fenced ```mermaid and ```chart blocks become diagrams and charts (see Visuals.tsx). */
+const MD_COMPONENTS = {
+  pre({ children }: { children?: ReactNode }) {
+    const child = Array.isArray(children) ? children[0] : children;
+    const props = (child as { props?: { className?: string; children?: ReactNode } } | null)?.props;
+    const lang = /language-(\w+)/.exec(props?.className || "")?.[1];
+    const code = String(props?.children ?? "").replace(/\n$/, "");
+    if (lang === "mermaid") return <MermaidBlock code={code} />;
+    if (lang === "chart") return <ChartBlock raw={code} />;
+    return <pre>{children}</pre>;
+  },
+  table({ children }: { children?: ReactNode }) {
+    return (
+      <div className="ag-table-wrap">
+        <table>{children}</table>
+      </div>
+    );
+  },
+};
 
 export function Markdown({ text }: { text: string }) {
   return (
     <div className="ag-md">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD_COMPONENTS}>{text}</ReactMarkdown>
     </div>
   );
 }

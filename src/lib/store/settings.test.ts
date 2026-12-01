@@ -10,8 +10,8 @@ describe("settings presets (wave 6d)", () => {
   it("defaults to high-stakes with its models and samples", () => {
     const s = useSettings.getState();
     expect(s.preset).toBe("high-stakes");
-    expect(s.generatorModel).toBe("claude-opus-5");
-    expect(s.judgeModel).toBe("claude-sonnet-5");
+    expect(s.generatorModel).toBe("claude-opus-5-5");
+    expect(s.judgeModel).toBe("claude-sonnet-5-5");
     expect(s.judgeSamples).toBe(5);
   });
 
@@ -25,7 +25,7 @@ describe("settings presets (wave 6d)", () => {
   });
 
   it("editing the generator, the judge or the samples flips to custom; a no-op edit does not", () => {
-    useSettings.getState().setModels({ generatorModel: "claude-opus-5" });
+    useSettings.getState().setModels({ generatorModel: "claude-opus-5-5" });
     expect(useSettings.getState().preset).toBe("high-stakes");
     useSettings.getState().setModels({ generatorModel: "claude-opus-4-8" });
     expect(useSettings.getState().preset).toBe("custom");

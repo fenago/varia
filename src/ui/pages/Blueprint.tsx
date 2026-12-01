@@ -9,9 +9,9 @@ import { parseFiles } from "@lib/ingest";
 import { LlmError } from "@lib/llm";
 import type { Criterion, Quantity } from "@shared/types";
 
-const RED = "#8d4a3c";
-const GREEN = "#3d6b4d";
-const AMBER = "#8a6d2f";
+const RED = "var(--color-fail)";
+const GREEN = "var(--color-pass)";
+const AMBER = "var(--color-watch)";
 
 function anchorsWord(c: Criterion): string {
   if (!c.anchors) return "missing";

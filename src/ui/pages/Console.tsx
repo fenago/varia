@@ -10,7 +10,7 @@ import { PROPERTY_LABELS } from "@shared/thresholds";
 import type { InstitutionSet, InstitutionSetStatus, Property } from "@shared/types";
 
 type Filter = "all" | "flagged" | "awaiting";
-const RED = "#8d4a3c";
+const RED = "var(--color-fail)";
 
 const STATUS: Record<InstitutionSetStatus, { text: string; gate: PillGate }> = {
   cleared: { text: "Cleared", gate: "pass" },

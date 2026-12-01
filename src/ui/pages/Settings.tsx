@@ -10,7 +10,7 @@ import { GENERATOR_MODELS, JUDGE_MODELS } from "@shared/types";
 import { AgentKeysSection } from "../../agents/ui/AgentKeysSection";
 import { PRESET_ORDER, RUN_PRESETS, modelCaveat, modelOptionText, modelsByFamily, presetDescription, type ModelRole, type RunPreset } from "@shared/models";
 
-const RED = "#8d4a3c";
+const RED = "var(--color-fail)";
 const WORKSPACE_KEY = "varia.workspace.v1";
 const SETTINGS_KEY = "varia.settings";
 const SESSION_KEY = "varia.session-key";

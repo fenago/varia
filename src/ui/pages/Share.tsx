@@ -147,7 +147,7 @@ export default function Share() {
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3 }} />
               <span>I choose to share this record with this organisation. It includes my name, my course, the task I received, my rubric scores and the integrity checks on my assessment.</span>
             </label>
-            {error && <div style={{ color: "#8d4a3c", fontSize: 15 }}>{error}</div>}
+            {error && <div style={{ color: "var(--color-fail)", fontSize: 15 }}>{error}</div>}
             <div className="va-btn-row">
               <button type="button" className="btn btn-primary" disabled={busy} onClick={share}>
                 {busy ? "Preparing…" : "Share and get a verify link"}

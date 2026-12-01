@@ -292,7 +292,7 @@ export default function Evidence() {
             Revoke
           </button>
         )}
-        {error && <span style={{ color: "#8d4a3c", fontSize: 14 }}>{error}</span>}
+        {error && <span style={{ color: "var(--color-fail)", fontSize: 14 }}>{error}</span>}
       </div>
       {issued && (
         <div className="va-no-print" style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap", fontSize: 14 }}>

@@ -4,9 +4,9 @@ import type { Blueprint, Quantity, QuantityPolicy } from "@shared/types";
 import { evaluateFormula, formatQuantity, parseQuantities } from "@lib/quantities";
 import { Info } from "./Info";
 
-const RED = "#8d4a3c";
-const GREEN = "#3d6b4d";
-const AMBER = "#8a6d2f";
+const RED = "var(--color-fail)";
+const GREEN = "var(--color-pass)";
+const AMBER = "var(--color-watch)";
 
 /** The blueprint's numbers, or the local parser's guess when the blueprint has none yet. */
 export function useBlueprintQuantities(bp: Blueprint | null | undefined): { quantities: Quantity[]; fromParser: boolean } {

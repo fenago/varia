@@ -289,7 +289,7 @@ function CandidateCard({ row, partner }: { row: TalentRow; partner: EmployerPart
         </div>
       )}
 
-      {error && <div style={{ color: "#8d4a3c", fontSize: 14 }}>{error}</div>}
+      {error && <div style={{ color: "var(--color-fail)", fontSize: 14 }}>{error}</div>}
     </Blueprint>
   );
 }

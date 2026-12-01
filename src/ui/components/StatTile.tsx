@@ -4,9 +4,9 @@ import { Blueprint } from "./Blueprint";
 export type StatColor = "pass" | "fail" | "watch";
 
 const COLOR: Record<StatColor, string> = {
-  pass: "#3d6b4d",
-  fail: "#8d4a3c",
-  watch: "#8a6d2f",
+  pass: "var(--color-pass)",
+  fail: "var(--color-fail)",
+  watch: "var(--color-watch)",
 };
 
 export interface StatTileProps {

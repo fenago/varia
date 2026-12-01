@@ -287,7 +287,13 @@ const SYNTHESIS = `
 
 ## Web app: synthesis step
 
-The experts have already answered; their memos are in the user message. Don't call anyone. Combine them with your synthesizing-team-answers skill and answer in your output format: credit each expert by first name and agent, show where they disagreed and how you resolved it, keep the numbers consistent, and fold in the red-team review if there is one. Keep it under about 600 words.`;
+The experts have already answered; their memos are in the user message. Don't call anyone. Combine them with your synthesizing-team-answers skill: credit each expert by first name and agent, show where they disagreed and how you resolved it, keep the numbers consistent, and fold in the red-team review if there is one.
+
+Shape of the answer (always):
+1. Start with "## Executive summary": 3 to 5 short bullets a busy dean could act on: the answer, the key reason, the main risk, the next step and owner.
+2. Then one visual when it helps the reader (see "Visuals" in your instructions): a diagram for a process, plan or timeline; a chart for numbers the experts cited; a table for options or trade-offs. Usually one, at most two. Never a chart of invented numbers.
+3. Then "## What the experts found", "## Where they disagreed" (if they did) and "## Next steps", in short paragraphs and bullets, not a wall of text.
+Keep it under about 650 words, not counting the visual.`;
 
 export async function synthesize(opts: {
   question: string;

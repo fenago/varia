@@ -24,17 +24,19 @@ import { GENERATOR_MODELS as TYPES_GENERATOR_MODELS, JUDGE_MODELS as TYPES_JUDGE
 const EXPECTED_IDS = [
   "claude-fable-5-1",
   "claude-fable-5",
+  "claude-opus-5-5",
   "claude-opus-5",
   "claude-opus-4-8",
   "claude-opus-4-7",
   "claude-opus-4-6",
+  "claude-sonnet-5-5",
   "claude-sonnet-5",
   "claude-sonnet-4-6",
   "claude-haiku-4-5",
 ];
 
 describe("MODEL_CATALOG", () => {
-  it("contains exactly the nine models, in family order, with no date suffixes", () => {
+  it("contains exactly the eleven models, in family order, with no date suffixes", () => {
     expect(MODEL_CATALOG.map((m) => m.id)).toEqual(EXPECTED_IDS);
     for (const m of MODEL_CATALOG) expect(m.id).not.toMatch(/\d{8}$/);
   });
@@ -65,9 +67,9 @@ describe("MODEL_CATALOG", () => {
     expect(modelSpec("claude-haiku-4-5")!.minCacheTokens).toBe(4096);
   });
 
-  it("marks defaults: Opus 5 generates, Sonnet 5 judges", () => {
-    expect(DEFAULT_GENERATOR).toBe("claude-opus-5");
-    expect(DEFAULT_JUDGE).toBe("claude-sonnet-5");
+  it("marks defaults: Opus 5.5 generates, Sonnet 5.5 judges", () => {
+    expect(DEFAULT_GENERATOR).toBe("claude-opus-5-5");
+    expect(DEFAULT_JUDGE).toBe("claude-sonnet-5-5");
     expect(MODEL_CATALOG.filter((m) => m.defaultFor === "generator")).toHaveLength(1);
     expect(MODEL_CATALOG.filter((m) => m.defaultFor === "judge")).toHaveLength(1);
   });
@@ -136,10 +138,10 @@ describe("GENERATOR_MODELS / JUDGE_MODELS", () => {
 
 describe("option text and caveats", () => {
   it("puts label, note and in/out price in the option text", () => {
-    const text = modelOptionText(modelSpec("claude-opus-5")!);
-    expect(text).toContain("Claude Opus 5");
+    const text = modelOptionText(modelSpec("claude-opus-5-5")!);
+    expect(text).toContain("Claude Opus 5.5");
     expect(text).toContain("default generator");
-    expect(text).toContain("$5 in / $25 out per M");
+    expect(text).toContain("$4 in / $20 out per M");
   });
 
   it("only Fable 5.1 carries the retention/decline caveat", () => {
@@ -180,12 +182,12 @@ describe("estimateRunCost", () => {
   it("is n generation calls plus n × samples judge calls, with the shared prefix cached after the first call per model", () => {
     const n = 34;
     const samples = 5;
-    const expected = series("claude-opus-5", n, ESTIMATE_TOKENS.generation) + series("claude-sonnet-5", n * samples, ESTIMATE_TOKENS.judge);
+    const expected = series("claude-opus-5-5", n, ESTIMATE_TOKENS.generation) + series("claude-sonnet-5-5", n * samples, ESTIMATE_TOKENS.judge);
     const est = estimateRunCost(n, samples);
     expect(est.usd).toBe(Math.round(expected * 100) / 100);
     expect(est.perStudentUsd).toBe(Math.round((expected / n) * 100) / 100);
-    // Defaults are Opus 5 / Sonnet 5 / structured CoT.
-    expect(est).toEqual(estimateRunCost(n, samples, "claude-opus-5", "claude-sonnet-5", "structured-cot"));
+    // Defaults are Opus 5.5 / Sonnet 5.5 / structured CoT.
+    expect(est).toEqual(estimateRunCost(n, samples, "claude-opus-5-5", "claude-sonnet-5-5", "structured-cot"));
   });
 
   it("is cheaper than the same run priced without caching", () => {
@@ -231,13 +233,13 @@ describe("estimateRunCost", () => {
 });
 
 describe("run presets", () => {
-  it("high-stakes is Opus 5 + Sonnet 5 × 5 on structured CoT; formative is Sonnet 5 + Sonnet 5 × 3 on dimension-preserving", () => {
+  it("high-stakes is Opus 5.5 + Sonnet 5.5 × 5 on structured CoT; formative is Sonnet 5.5 + Sonnet 5.5 × 3 on dimension-preserving", () => {
     expect(DEFAULT_PRESET).toBe("high-stakes");
     expect(PRESET_ORDER).toEqual(["high-stakes", "formative", "custom"]);
     const hs = RUN_PRESETS["high-stakes"];
-    expect([hs.generator, hs.judge, hs.judgeSamples, hs.strategy]).toEqual(["claude-opus-5", "claude-sonnet-5", 5, "structured-cot"]);
+    expect([hs.generator, hs.judge, hs.judgeSamples, hs.strategy]).toEqual(["claude-opus-5-5", "claude-sonnet-5-5", 5, "structured-cot"]);
     const fm = RUN_PRESETS.formative;
-    expect([fm.generator, fm.judge, fm.judgeSamples, fm.strategy]).toEqual(["claude-sonnet-5", "claude-sonnet-5", 3, "dimension-preserving"]);
+    expect([fm.generator, fm.judge, fm.judgeSamples, fm.strategy]).toEqual(["claude-sonnet-5-5", "claude-sonnet-5-5", 3, "dimension-preserving"]);
   });
 
   it("describes each preset with a live per-student price", () => {
@@ -248,7 +250,7 @@ describe("run presets", () => {
     expect(fm).toMatch(/^Surface separation at about .* of the cost; about \$\d+\.\d\d per student\.$/);
     expect(presetPerStudentUsd("formative")).toBeLessThan(presetPerStudentUsd("high-stakes") / 2);
     expect(presetDescription("custom")).toMatch(/Your own generator/);
-    expect(presetDescription("custom", { generator: "claude-opus-5", judge: "claude-sonnet-5", judgeSamples: 5, strategy: "structured-cot" })).toContain(
+    expect(presetDescription("custom", { generator: "claude-opus-5-5", judge: "claude-sonnet-5-5", judgeSamples: 5, strategy: "structured-cot" })).toContain(
       `$${presetPerStudentUsd("high-stakes").toFixed(2)}`,
     );
   });
