@@ -391,3 +391,25 @@ judging).
 Canvas/LMS integration, authentication, multi-tenant institutions, a student portal, a sentence
 embedding model, the full P3 rubric re-application protocol (the UI must keep saying "proxy"), the
 behavioural copy-resistance study, any server component.
+
+## Expert team and the Agents tab
+
+A team of 31 AI expert agents ("synthetic employees") for VARIA, the AIAA research, the grant cohort and the community around it. The same files drive Claude Code and the app's **Agents** tab (`/agents`).
+
+| Path | What it is |
+|---|---|
+| `.claude/agents/` | 31 subagents (Claude Code format). `orchestrator` (Marisol) is the only one that calls others; every expert has `disallowedTools: Agent` and writes `HANDOFF → agent-name: question` lines |
+| `.claude/skills/` | 49 skills (Agent Skills format, gerund names) preloaded by the agents |
+| `knowledge/<agent>/` | Each agent's own documents, read before every answer; the app's **Add knowledge** commits here |
+| `docs/team/` | Research pack every agent reads (context, app, Dr. Lee's video transcript, people, decision log, roster, agent brains) plus `paper/paper_final.md` |
+| `scripts/validate_team.py` | Checks agents and skills against the official formats and the roster; run after any change |
+| `scripts/build-team.mjs` | Build step: turns the above into `src/agents/generated/` (gitignored); runs inside `npm run dev/build/typecheck` |
+| `src/agents/` | The Agents tab: `claude.ts` (Claude calls), `github.ts` (Add knowledge), `voice.ts` (Deepgram), `keys.ts`, `ui/` |
+| `scripts/qa-agents.mjs` | Browser QA with the Anthropic, GitHub and Deepgram APIs mocked (no keys, no cost) |
+
+- **Talk to the team in Claude Code:** `@agent-orchestrator <question>` or `claude --agent orchestrator`; one expert: `@agent-varia-research-expert …`, `@agent-dr-lee-twin …`.
+- **Grow or fix the team:** ask `meta-agent`, then `python3 scripts/validate_team.py`.
+- **Architecture is unchanged:** the Agents tab runs entirely in the browser. Claude calls use the Anthropic key from Settings; **Add knowledge** uses a GitHub fine-grained token (Contents: read and write on this repo) and **voice** uses a Deepgram key, both pasted in Settings → "Expert team keys", stored like the Anthropic key and sent only to their own API host.
+- **Models:** agent files say `opus` / `sonnet`; the app maps them to `claude-opus-5-5` (effort medium) and `claude-sonnet-5-5` (effort low), with the research pack and agent prompt cached and server-side refusal fallbacks on.
+- **The Dr. Lee Twin and the stakeholder panel are simulations;** they say so in every answer and never speak for real people.
+- This repository is public: never put keys, student records or private personal data in `knowledge/` or `docs/team/`.

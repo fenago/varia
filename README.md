@@ -77,6 +77,14 @@ The benchmark research behind the app lives in this repository:
   surface-distinct, construct-equivalent variants with Claude Sonnet 5.5, printing the paper's
   quick diversity and difficulty-parity checks.
 
+## Expert team (Agents tab)
+
+31 AI experts work on VARIA with you: talk to **Marisol**, the orchestrator, and she brings in the right experts. They answer in parallel, debate each other, and Clarence stress-tests big decisions before Marisol writes one answer and a 15–30 second spoken summary. Or talk to any expert directly, including **Sofía** (the authority on the VARIA paper) and the **Dr. Lee Twin** (a labelled simulation of Dr. Lee's views).
+
+- **Keys (Settings → API keys & models):** your Anthropic key (required); optionally a GitHub fine-grained token with *Contents: read and write* on this repository (to **Add knowledge** to any expert) and a Deepgram key (voice). All stay in your browser.
+- **The same team runs in Claude Code:** `@agent-orchestrator <question>`. Agents are in `.claude/agents/`, skills in `.claude/skills/`, each expert's documents in `knowledge/<agent>/`, the shared research pack in `docs/team/`.
+- **Check the team:** `python3 scripts/validate_team.py`. **Test the tab without keys:** start `npx vite --port 5199`, then `npm run qa:agents`.
+
 ## Layout
 
 See `CLAUDE.md` for the architecture, the page-by-page spec, the domain rules from the paper, and

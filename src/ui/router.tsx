@@ -30,6 +30,7 @@ import Portfolio from "./pages/Portfolio";
 import Talent from "./pages/Talent";
 import Credential from "./pages/Credential";
 import Outcomes from "./pages/Outcomes";
+import Agents from "./pages/Agents";
 
 export type PageKey =
   | "home"
@@ -59,7 +60,8 @@ export type PageKey =
   | "portfolio"
   | "task"
   | "talent"
-  | "outcomes";
+  | "outcomes"
+  | "agents";
 
 /** Crumb + title per page, copied from the mockup's PAGES map. */
 export const PAGES: Record<PageKey, { crumb: string; title: string; path: string }> = {
@@ -91,6 +93,7 @@ export const PAGES: Record<PageKey, { crumb: string; title: string; path: string
   portfolio: { crumb: "Portfolio", title: "Your verified work", path: "/portfolio" },
   talent: { crumb: "Talent view", title: "Candidates who did your work", path: "/talent" },
   outcomes: { crumb: "Oversight", title: "Grant outcomes report", path: "/outcomes" },
+  agents: { crumb: "Expert team", title: "Ask the VARIA expert team", path: "/agents" },
 };
 
 /** Resolve the page key for a pathname (so /grade/v-07 → "grade", /review/b1 → "review"). */
@@ -127,6 +130,7 @@ export function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/employer" element={<Employer />} />
           <Route path="/outcomes" element={<Outcomes />} />
+          <Route path="/agents" element={<Agents />} />
           <Route path="/for" element={<For />} />
           <Route path="/for/:audience" element={<For />} />
           <Route path="*" element={<Home />} />

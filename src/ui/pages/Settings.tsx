@@ -7,6 +7,7 @@ import { useWorkspace } from "@lib/store/workspace";
 import { fixturesAreReal, listFixtures } from "@lib/store/fixtures";
 import { LlmError } from "@lib/llm";
 import { GENERATOR_MODELS, JUDGE_MODELS } from "@shared/types";
+import { AgentKeysSection } from "../../agents/ui/AgentKeysSection";
 import { PRESET_ORDER, RUN_PRESETS, modelCaveat, modelOptionText, modelsByFamily, presetDescription, type ModelRole, type RunPreset } from "@shared/models";
 
 const RED = "#8d4a3c";
@@ -222,6 +223,8 @@ export default function Settings() {
           </div>
         )}
       </Blueprint>
+
+      <AgentKeysSection />
 
       <Blueprint style={{ padding: "20px 22px" }}>
         <h6 style={{ margin: "0 0 4px" }}>Models <Info term="generator" /></h6>

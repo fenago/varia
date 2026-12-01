@@ -18,6 +18,9 @@ import { BOTTOM_LINE, NORTH_STAR, PATH_STEPS, SHIFTS, TRUST } from "@shared/home
 import { CREDENTIAL_STORY } from "@shared/credential-story";
 import type { Workspace } from "@shared/types";
 
+/** Dr. Lee's VARIA explainer, hosted on Mux. */
+const HOME_VIDEO_URL = "https://player.mux.com/zOyjYavuK0154QVG0101TM438dAvu02GyRGOMBi8MvNi6sw";
+
 /** The version the path follows: a graded one if any exists, else the first usable version of the active run. */
 function pathVariantId(ws: Workspace): string | null {
   const run = activeRun(ws) ?? ws.runs[0];
@@ -128,6 +131,30 @@ export default function Home() {
         <div style={{ marginTop: 22, borderTop: "1px solid rgba(255,255,255,.14)", paddingTop: 14, display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 18 }} className="va-split">
           <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.55, color: "#b7c6d6", maxWidth: "80ch", fontStyle: "italic" }}>“{NORTH_STAR.cohort}”</p>
           <span style={{ fontSize: 13, color: "#7f95ac", alignSelf: "end", whiteSpace: "nowrap" }}>{NORTH_STAR.cohortSource}</span>
+        </div>
+      </Blueprint>
+
+      {/* Dr. Lee explains VARIA (video) */}
+      <Blueprint style={{ padding: "22px 24px" }} className="va-video-card">
+        <div className="va-row-flex" style={{ alignItems: "baseline", gap: 12, marginBottom: 6, flexWrap: "wrap" }}>
+          <div className="va-kicker">Watch · 7 minutes</div>
+          <h3 style={{ margin: 0 }}>Dr. Lee explains VARIA</h3>
+        </div>
+        <p className="text-muted" style={{ margin: "0 0 14px", maxWidth: "80ch" }}>
+          One employer problem becomes a fair version for every student, and four checks prove it with one integrity score.
+          “Fairness was never sameness. It's the same standard on different ground.”
+        </p>
+        <div className="va-video-frame">
+          <iframe
+            src={HOME_VIDEO_URL}
+            title="Dr. Ernesto Lee explains VARIA"
+            loading="lazy"
+            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+            allowFullScreen
+          />
+        </div>
+        <div className="va-btn-row" style={{ marginTop: 14 }}>
+          <BlueprintButton onClick={() => nav("/agents")}>Ask the VARIA expert team</BlueprintButton>
         </div>
       </Blueprint>
 

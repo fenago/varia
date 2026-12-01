@@ -28,6 +28,10 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
     items: JOURNEY_LABELS.map((l) => ({ to: l.path, label: l.label })),
   },
   {
+    heading: "Expert team",
+    items: [{ to: "/agents", label: "Agents" }],
+  },
+  {
     heading: "Oversight",
     items: [
       { to: "/surface", label: "Trade-off surface" },
@@ -38,7 +42,7 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
   },
   {
     heading: "Setup",
-    items: [{ to: "/settings", label: "API key & models" }],
+    items: [{ to: "/settings", label: "API keys & models" }],
   },
 ];
 

@@ -6,3 +6,6 @@ dist/
 .env
 .env.*
 qa/
+
+# Agents tab: generated at build time from .claude/, knowledge/ and docs/team/
+src/agents/generated/
