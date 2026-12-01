@@ -79,8 +79,9 @@ describe("buildGenerationPrompt", () => {
   it("structured-cot asks for constructMap → surfacePlan → draft → self-check → final", () => {
     const p = buildGenerationPrompt(input("structured-cot"), DEFAULT_THRESHOLDS);
     expect(p.schema).toBe("structured-cot");
-    expect(p.system).toMatch(/self-check/i);
-    const strategyBlock = p.system.slice(p.system.indexOf("STRATEGY: structured chain-of-thought"));
+    expect(p.system).toMatch(/selfCheck/);
+    expect(p.system).not.toMatch(/chain-of-thought/i); // Opus 5.5 refuses (reasoning_extraction) when asked to output its chain of thought
+    const strategyBlock = p.system.slice(p.system.indexOf("STRATEGY: structured planning"));
     const order = ["constructMap", "surfacePlan", "draft", "selfCheck", "final", "adaptedSolution"].map((k) =>
       strategyBlock.indexOf(k),
     );

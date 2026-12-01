@@ -122,7 +122,7 @@ export function buildGenerationPrompt(input: GenerateVariantInput, thresholds: T
           : []),
         `surfacePlan — a surface-variation plan keyed to the enabled dimensions: the domain, stakeholder, scenario and jargon you will use, and what you hold constant for difficulty parity (reading level, step count, number of required findings, length).`,
         `draft — a first full draft of the student-facing scenario and task statement.`,
-        `selfCheck — check the draft against P1, P2, P3 and P4 honestly, one boolean each, and note what needs fixing. This self-check is mandatory: a false on any property must be repaired in the final.`,
+        `selfCheck — a quality checklist for the draft against P1, P2, P3 and P4, one boolean each, with a note on what needs fixing. The checklist is mandatory: a false on any property must be repaired in the final.`,
         `final — the final scenario and task statement after applying the self-check (scenario and task only, no rubric or grading levels).`,
         `adaptedSolution — the canonical solution rewritten for the final.`,
         `surfaceAssignment — the values used in the final.`,
@@ -130,8 +130,8 @@ export function buildGenerationPrompt(input: GenerateVariantInput, thresholds: T
       systemParts.push(
         ``,
         withMap
-          ? `STRATEGY: structured chain-of-thought. Fill the output fields in this order and let each one build on the last:`
-          : `STRATEGY: structured chain-of-thought without the construct-map step (ablation θ−SC). Fill the output fields in this order and let each one build on the last:`,
+          ? `STRATEGY: structured planning. Produce these deliverables in order; each is a document for the instructor's records, and each builds on the one before:`
+          : `STRATEGY: structured planning without the construct-map step (ablation θ−SC). Produce these deliverables in order; each is a document for the instructor's records, and each builds on the one before:`,
         ...steps.map((t, i) => `${i + 1}. ${t}`),
       );
       stableParts.push(`ENABLED SURFACE DIMENSIONS TO VARY:`, formatDimensions(enabledDims, true));
