@@ -22,7 +22,7 @@ export const GUIDES: Guide[] = [
     employer: "Bayview Health Partners",
     problem: "Audit a hospital readmission dashboard: is the drop real or an artifact of the data?",
     worry: "Students copying from each other",
-    ready: false,
+    ready: true,
   },
   {
     slug: "computer-science",
@@ -31,7 +31,7 @@ export const GUIDES: Guide[] = [
     employer: "Coral Ledger Payments",
     problem: "Review a broken API rate limiter: diagnose it, redesign it, plan the tests.",
     worry: "Passing off someone else's answer",
-    ready: false,
+    ready: true,
   },
   {
     slug: "applied-math",
@@ -40,7 +40,7 @@ export const GUIDES: Guide[] = [
     employer: "Biscayne Freight Logistics",
     problem: "Build and interpret a linear program for the cheapest truck mix out of the port.",
     worry: "Passing off someone else's answer",
-    ready: false,
+    ready: true,
   },
   {
     slug: "history",
@@ -49,7 +49,7 @@ export const GUIDES: Guide[] = [
     employer: "Coral Coast Heritage Trust",
     problem: "Argue from primary sources: did the 1926 hurricane end Miami's land boom?",
     worry: "Passing off someone else's answer",
-    ready: false,
+    ready: true,
   },
   {
     slug: "marketing",
@@ -58,7 +58,7 @@ export const GUIDES: Guide[] = [
     employer: "Calle Market Hall",
     problem: "Attribute a food-hall launch campaign across channels and cut the budget 40%.",
     worry: "Students copying from each other",
-    ready: false,
+    ready: true,
   },
 ];
 
