@@ -8,11 +8,11 @@ VARIA is the working product behind Dr. Lee's paper. An instructor uploads the a
 
 ## Architecture (decided)
 
-- A static React + TypeScript site (Vite) deployed on **Netlify**. **No server, no database, no serverless functions.**
-- Each user pastes their own **Anthropic API key** on the Settings page. It stays in the browser (localStorage or sessionStorage) and is only sent to `api.anthropic.com` by the official SDK.
-- No key → **demo mode** with seeded data. Key present → **live mode**.
+- A static React + TypeScript site (Vite) deployed on **Netlify**, with thin **Netlify Edge Functions** that hold the site's keys. No database.
+- The site's keys are Netlify environment variables (`ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `DEEPGRAM_API_KEY`), used only on the server; visitors don't paste anything (decided 2026-12-01). Claude calls go through `/api/anthropic`, Add knowledge through `/api/knowledge`, voice through `/api/speak` and `/api/transcribe`.
+- Site Claude key present → **live mode** for everyone. Neither a site key nor a pasted key → **demo mode** with seeded data. A visitor can still paste their own Anthropic key in Settings to bill their own account.
+- Data note: assignment text, rubrics and any submissions sent for grading now pass through the site's proxy under the college's key on their way to Anthropic (not stored by the proxy).
 - State is one workspace object in localStorage, exportable as JSON.
-- The **Agents** tab (this expert team) follows the same rule: Claude, GitHub (Add knowledge) and Deepgram (voice) are all called from the browser with keys the user pastes in Settings.
 
 ## Pages
 

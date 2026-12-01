@@ -9,8 +9,8 @@ import { create } from "zustand";
 import { useSettings } from "@lib/store/settings";
 import { TEAM, BY_NAME, ORCH, SKEPTIC, GROUPS, NIA, type AgentInfo } from "../team";
 import { streamAgent, expertBrief, routeQuestion, redTeamPrompt, synthesize, loadPrompts, AgentError, type ChatMessage } from "../claude";
-import { uploadKnowledge, UPLOAD_EXT, UPLOAD_MAX, UploadError } from "../github";
-import { useAgentKeys } from "../keys";
+import { uploadKnowledge, UPLOAD_EXT, UPLOAD_MAX, UploadError, NO_GITHUB, getTeamCode, setTeamCode } from "../github";
+import { useServices } from "@lib/services";
 import { speak, speakSummary, voiceFor, autoReadEnabled } from "../voice";
 import { Markdown, Avatar, ModelBadge, Shiny, SpotlightCard, ClickSpark } from "./fx";
 import { SpeakButton, VoiceBar, VoicePicker, NiaListen } from "./VoiceControls";
@@ -107,8 +107,10 @@ function Sidebar({ selected, onSelect, open }: { selected: string; onSelect: (s:
 
 // ---------- add knowledge ----------
 function KnowledgePanel({ agent }: { agent: AgentInfo }) {
-  const hasToken = !!useAgentKeys((s) => s.githubToken);
-  const repo = useAgentKeys((s) => s.githubRepo);
+  const hasToken = useServices((s) => s.github);
+  const repo = useServices((s) => s.repo);
+  const needsCode = useServices((s) => s.uploadCode);
+  const [code, setCode] = useState(getTeamCode);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"note" | "file">("note");
   const [title, setTitle] = useState("");
@@ -121,6 +123,7 @@ function KnowledgePanel({ agent }: { agent: AgentInfo }) {
     e.preventDefault();
     setStatus({ text: "", error: false, busy: true, url: "" });
     try {
+      if (needsCode) setTeamCode(code);
       let res;
       if (mode === "note") {
         if (!note.trim()) throw new UploadError("Write something first.");
@@ -154,11 +157,7 @@ function KnowledgePanel({ agent }: { agent: AgentInfo }) {
             Give {p} your own notes, data or documents — meeting notes, an employer brief, a policy draft, pilot results. {p} reads everything in this folder before every
             answer, here and in Claude Code.
           </p>
-          {!hasToken && (
-            <p className="ag-warn">
-              Saving needs a GitHub token with write access to <code>{repo}</code>. Add one in <Link to="/settings#agent-keys">Setup → API key &amp; models</Link>.
-            </p>
-          )}
+          {!hasToken && <p className="ag-warn">{NO_GITHUB}</p>}
           <div className="seg" role="tablist" aria-label="How to add">
             <button type="button" role="tab" aria-selected={mode === "note"} className={`seg-opt ${mode === "note" ? "is-on" : ""}`} onClick={() => setMode("note")}>Write a note</button>
             <button type="button" role="tab" aria-selected={mode === "file"} className={`seg-opt ${mode === "file" ? "is-on" : ""}`} onClick={() => setMode("file")}>Upload a file</button>
@@ -178,6 +177,12 @@ function KnowledgePanel({ agent }: { agent: AgentInfo }) {
             <div className="field">
               <label htmlFor={`kf-${agent.name}`}>File</label>
               <input id={`kf-${agent.name}`} type="file" accept={UPLOAD_EXT.join(",")} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            </div>
+          )}
+          {needsCode && (
+            <div className="field">
+              <label htmlFor={`kc-${agent.name}`}>Team code</label>
+              <input id={`kc-${agent.name}`} className="input" type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ask the site owner for the code" />
             </div>
           )}
           <ul className="ag-limits">
@@ -425,21 +430,21 @@ function TeamChat() {
 
 // ---------- setup notice ----------
 function KeyNotice() {
-  const key = useSettings((s) => s.apiKey);
-  const gh = useAgentKeys((s) => s.githubToken);
-  const dg = useAgentKeys((s) => s.deepgramKey);
-  if (key && gh && dg) return null;
+  const own = useSettings((s) => s.apiKey);
+  const svc = useServices();
+  if (!svc.loaded) return null;
+  const claude = !!own || svc.claude;
+  if (claude && svc.github && svc.deepgram) return null;
   return (
-    <div className={`ag-keynotice ${key ? "" : "is-blocking"}`} role="note">
-      {!key ? (
+    <div className={`ag-keynotice ${claude ? "" : "is-blocking"}`} role="note">
+      {!claude ? (
         <span>
-          <b>Add your Anthropic API key to talk to the team.</b> It stays in this browser and only goes to Anthropic.{" "}
-          <Link to="/settings#agent-keys">Open Setup →</Link>
+          <b>The team isn't connected to Claude on this site yet.</b> The site owner adds <code>ANTHROPIC_API_KEY</code> in Netlify, or you can use your own key.{" "}
+          <Link to="/settings">Open Setup →</Link>
         </span>
       ) : (
         <span>
-          Optional: {!gh && <>a <b>GitHub token</b> to add knowledge</>}{!gh && !dg && " and "}{!dg && <>a <b>Deepgram key</b> for voice</>}.{" "}
-          <Link to="/settings#agent-keys">Add in Setup →</Link>
+          Not set up on this site: {!svc.github && <>adding knowledge (<code>GITHUB_TOKEN</code>)</>}{!svc.github && !svc.deepgram && " and "}{!svc.deepgram && <>voice (<code>DEEPGRAM_API_KEY</code>)</>}.
         </span>
       )}
     </div>
@@ -452,7 +457,34 @@ export default function AgentsApp() {
   const liveRuns = useConversations((s) => s.liveRuns);
   const setConv = useConversations((s) => s.set);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [full, setFull] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
   const agent = selected === TEAM_ID ? ORCH : BY_NAME[selected] ?? ORCH;
+  // Full screen: the browser's real full screen when allowed, otherwise the app fills the window.
+  const toggleFull = () => {
+    const next = !full;
+    setFull(next);
+    try {
+      if (next && appRef.current?.requestFullscreen && !document.fullscreenElement) void appRef.current.requestFullscreen().catch(() => {});
+      if (!next && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    } catch {
+      /* not allowed: the CSS overlay still fills the window */
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    const onFs = () => !document.fullscreenElement && setFull(false);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFs);
+    };
+  }, []);
+  useEffect(() => {
+    document.body.classList.toggle("ag-noscroll", full);
+    return () => document.body.classList.remove("ag-noscroll");
+  }, [full]);
   const setView = (v: "live" | "chat") => {
     setConv({ view: v });
     try {
@@ -468,7 +500,10 @@ export default function AgentsApp() {
 
   return (
     <ClickSpark>
-      <div className="ag-app">
+      <div className={`ag-app ${full ? "is-full" : ""}`} ref={appRef}>
+        <button type="button" className="btn btn-secondary ag-full-btn" onClick={toggleFull} aria-pressed={full} title={full ? "Exit full screen (Esc)" : "Use the whole screen"}>
+          {full ? "✕ Exit full screen" : "⛶ Full screen"}
+        </button>
         <button type="button" className="btn btn-secondary ag-menu" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
           {menuOpen ? "Close experts" : "☰ Experts"}
         </button>

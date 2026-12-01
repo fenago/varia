@@ -1,6 +1,6 @@
 ---
 name: architecting-varia
-description: "Explains VARIA's architecture as built (browser-only static site, user-held Anthropic key, one localStorage workspace, demo vs live mode) and the target three layers (Assessment Engine via Canvas LTI 1.3, AI Services, Data Pipeline), with build-vs-buy rules, phasing and when a small backend is justified. Use for architecture questions, tech-stack or hosting choices, Canvas or server proposals, scaling, or any change that would touch the browser-only decision."
+description: "Explains VARIA's architecture as built (static browser app with thin Netlify Edge Functions holding the site's keys, one localStorage workspace, demo vs live mode) and the target three layers (Assessment Engine via Canvas LTI 1.3, AI Services, Data Pipeline), with build-vs-buy rules, phasing and when a small backend is justified. Use for architecture questions, tech-stack or hosting choices, Canvas or server proposals, scaling, or any change that would touch the browser-only decision."
 ---
 
 # Architecting VARIA
@@ -12,16 +12,16 @@ Source: `CLAUDE.md` "Architecture (decided)", `docs/team/decision-log.md`.
 | Concern | How it works today | Where |
 |---|---|---|
 | Hosting | Static React 18 + TypeScript + Vite 6 site on Netlify; `netlify.toml` + `public/_redirects` route every path to `index.html` | repo root |
-| Server | None: no server, no database, no serverless function | `CLAUDE.md` |
+| Server | Thin Netlify Edge Functions only, holding the site's keys (`/api/status`, `/api/anthropic`, `/api/knowledge`, `/api/speak`, `/api/transcribe`); no database | `netlify/edge-functions/`, `CLAUDE.md` |
 | Model calls | `@anthropic-ai/sdk` in the browser, `dangerouslyAllowBrowser: true`, `maxRetries: 0` (retry lives in `withRetry`) | `src/lib/llm/client.ts`, `errors.ts` |
-| Key | Pasted on `/settings`; `localStorage` if "Remember on this device", else `sessionStorage`, under `varia.settings`. Never from `import.meta.env`, never bundled | `src/lib/store/settings.ts` |
-| Mode | No key → demo mode (recorded fixtures in `src/lib/store/fixtures/`); key → live mode | `src/lib/llm/index.ts`, `src/lib/store/demoProvider.ts` |
+| Key | The site's `ANTHROPIC_API_KEY` (Netlify env, server only) through the `/api/anthropic` proxy; optional user-pasted key on `/settings` overrides it and goes straight to Anthropic. Never in the bundle | `src/lib/services.ts`, `src/lib/llm/client.ts` |
+| Mode | No site key and no pasted key → demo mode (recorded fixtures in `src/lib/store/fixtures/`); key → live mode | `src/lib/llm/index.ts`, `src/lib/store/demoProvider.ts` |
 | State | One `Workspace` in `localStorage["varia.workspace.v1"]` via zustand `persist`; export/import JSON from Settings | `src/lib/store/workspace.ts` |
 | Sharing | Self-contained links in the URL fragment (`#pkg=`, `#result=`, `#share=`); nothing uploaded | `src/lib/share/` |
 | Metrics, parsing | TypeScript in the browser (docx via mammoth, pdf via pdfjs-dist, csv via papaparse) | `src/lib/metrics/`, `src/lib/ingest/` |
-| Agents tab | Claude, GitHub (Add knowledge) and Deepgram (voice) called from the browser with keys pasted in Settings | `docs/team/varia-app.md` |
+| Agents tab | Claude, GitHub (Add knowledge) and Deepgram (voice) through the site's Edge Functions and keys | `docs/team/varia-app.md` |
 
-Why browser-only: the key must never touch a server we run, and Netlify Functions time out before a long run (many variants × 5 judge samples) finishes (`CLAUDE.md`). `CLAUDE.md` "Non-goals" lists Canvas/LMS integration, authentication, multi-tenant institutions and any server component.
+Why this shape: the app stays a static site (cheap, simple, Netlify-native), while the keys stay on the server so visitors never paste one (decided 2026-12-01). Edge Functions, not regular Functions, because a long streamed generation outlasts the 60 s Function limit; Edge Functions only have to start responding within 40 s, so every Claude call is streamed. `CLAUDE.md` "Non-goals" still lists Canvas/LMS integration, authentication and multi-tenant institutions.
 
 ## Target state: three layers
 

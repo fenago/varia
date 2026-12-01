@@ -371,20 +371,23 @@ function scoresToRecord(blueprint: Blueprint, scores: { dimension: string; score
 type OnUsage = ((u: UsageTotals) => void) | undefined;
 
 export function createLiveProvider(settings: Settings, thresholds: ThresholdSet = DEFAULT_THRESHOLDS): LlmProvider {
-  if (!settings.apiKey) {
-    throw new LlmError("auth", "No API key set. Paste your Anthropic key on the Settings page.");
+  if (!settings.apiKey && !settings.serverKey) {
+    throw new LlmError("auth", "No Claude key is available. Paste your Anthropic key on the Settings page.");
   }
-  const client = makeClient(settings.apiKey, settings.workspaceId ?? null);
+  const client = makeClient(settings.apiKey || null, settings.workspaceId ?? null);
   const generatorModel: ModelId = settings.generatorModel;
   const judgeModel: ModelId = settings.judgeModel;
 
   /** Few-shot anchors generated on demand when the blueprint has none cached, once per blueprint id. */
   const anchorCache = new Map<string, Promise<{ positive: string[]; negative: string[] }>>();
 
-  /** Non-streaming structured call: shape, retry, report usage, unwrap. */
+  /**
+   * Structured call: shape, retry, report usage, unwrap. Streamed under the hood so the
+   * response starts at once (the site's proxy must send headers within 40 seconds).
+   */
   async function callParse<T>(kind: RequestKind, base: BaseParams, format: AutoParseableBetaOutputFormat<T>, signal?: AbortSignal, onUsage?: OnUsage): Promise<T> {
     const params = structured(kind, base, format);
-    const msg = await withRetry(() => client.beta.messages.parse(params, requestOptions(signal)), {}, signal);
+    const msg = await withRetry(() => client.beta.messages.stream(params, requestOptions(signal)).finalMessage(), {}, signal);
     onUsage?.(usageOf(msg, base.model));
     return payloadOf(msg as Parsed<T>);
   }

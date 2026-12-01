@@ -337,3 +337,21 @@
 @media (prefers-reduced-motion: reduce) {
   .ag-spark, .ag-ring .bar, .ag-blurtext span, .ag-mic.is-recording, .ag-node .ag-node-avatar, .ag-dots i, .ag-send.is-shimmer::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- full screen ---------- */
+.ag-app { position: relative; }
+.ag-full-btn { position: absolute; top: 8px; right: 10px; z-index: 30; padding: 4px 10px; font-size: 13px; min-height: 0; }
+.ag-app.is-full {
+  position: fixed; inset: 0; z-index: 1000; height: 100vh; height: 100dvh; border: 0;
+}
+.ag-app:fullscreen { height: 100vh; }
+.ag-app.is-full .ag-stage { min-height: max(520px, calc(100dvh - 330px)); }
+.ag-app.is-full .ag-live-grid { grid-template-columns: minmax(0, 1fr) 380px; }
+body.ag-noscroll { overflow: hidden; }
+@media (max-width: 900px) { .ag-full-btn { display: none; } }
+/* Narrower desktops: give the stage the full width and put the conversation under it. */
+@media (max-width: 1440px) {
+  .ag-app:not(.is-full) { grid-template-columns: 260px minmax(0, 1fr); }
+  .ag-app:not(.is-full) .ag-live-grid { grid-template-columns: minmax(0, 1fr); }
+  .ag-app:not(.is-full) .ag-live-grid > :last-child { max-height: 320px; }
+}

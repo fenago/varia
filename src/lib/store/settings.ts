@@ -21,6 +21,8 @@ export interface SettingsState extends Settings {
   setPreset: (preset: RunPreset) => void;
   markVerified: (model: ModelId) => void;
   forgetKey: () => void;
+  /** The site's own Claude key is available (from /api/status). */
+  setServerKey: (available: boolean) => void;
   /** Wave 6c: per-workspace defaults for the Advanced panel on Generate */
   advancedDefaults: AdvancedRunOptions;
   setAdvanced: (patch: Partial<AdvancedRunOptions>) => void;
@@ -64,8 +66,8 @@ function validPreset(p: unknown): RunPreset {
   return typeof p === "string" && PRESET_IDS.has(p) ? (p as RunPreset) : DEFAULT_PRESET;
 }
 
-function modeOf(key: string | null | undefined): Mode {
-  return key && key.trim().length > 0 ? "live" : "demo";
+function modeOf(key: string | null | undefined, serverKey = false): Mode {
+  return (key && key.trim().length > 0) || serverKey ? "live" : "demo";
 }
 
 function safeGet(storage: Storage | undefined, key: string): string | null {
@@ -142,18 +144,20 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       ...DEFAULTS,
+      serverKey: false,
       mode: "demo",
       advancedDefaults: { ...DEFAULT_ADVANCED },
       setAdvanced: (patch) => set((st) => ({ advancedDefaults: clampAdvanced({ ...st.advancedDefaults, ...patch }, st.advancedDefaults) })),
       setApiKey: (key, remember) => {
         const clean = key ? key.trim() : null;
-        set({
+        set((s) => ({
           apiKey: clean && clean.length > 0 ? clean : null,
           rememberKey: remember,
-          mode: modeOf(clean),
+          mode: modeOf(clean, s.serverKey),
           keyVerifiedAt: null,
-        });
+        }));
       },
+      setServerKey: (available) => set((s) => ({ serverKey: available, mode: modeOf(s.apiKey, available) })),
       setModels: (m) =>
         set((s) => {
           const generatorModel = m.generatorModel ?? s.generatorModel;
@@ -176,7 +180,7 @@ export const useSettings = create<SettingsState>()(
       },
       setWorkspaceId: (id) => set({ workspaceId: id && id.trim().length ? id.trim() : null, keyVerifiedAt: null }),
       markVerified: (_model) => set({ keyVerifiedAt: new Date().toISOString() }),
-      forgetKey: () => set({ apiKey: null, mode: "demo", keyVerifiedAt: null }),
+      forgetKey: () => set((s) => ({ apiKey: null, mode: modeOf(null, s.serverKey), keyVerifiedAt: null })),
     }),
     {
       name: LS_KEY,
@@ -206,7 +210,7 @@ export const useSettings = create<SettingsState>()(
                 : "custom",
           judgeSamples: clampJudgeSamples(p.judgeSamples ?? current.judgeSamples),
           advancedDefaults: clampAdvanced(p.advancedDefaults ?? {}, current.advancedDefaults),
-          mode: modeOf(p.apiKey ?? null),
+          mode: modeOf(p.apiKey ?? null, current.serverKey),
         };
       },
     },
@@ -218,6 +222,7 @@ export function getSettings(): Settings & { mode: Mode } {
   const s = useSettings.getState();
   return {
     apiKey: s.apiKey,
+    serverKey: s.serverKey,
     rememberKey: s.rememberKey,
     generatorModel: s.generatorModel,
     judgeModel: s.judgeModel,

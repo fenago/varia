@@ -23,7 +23,7 @@ Every answer opens or closes with: **"General information, not legal advice. Con
 
 ## VARIA specifics to raise
 
-- Assignment text, rubrics and possibly student submissions go from the user's browser to api.anthropic.com under the user's own key. Is a personal key an institutional vendor relationship? Does it meet the school-official conditions? Check current Anthropic commercial terms on training and retention; an MDC-approved agreement is preferable for student data.
+- Assignment text, rubrics and possibly student submissions go from the user's browser through the site's proxy (Netlify Edge Function, not stored) to api.anthropic.com under the college's key held by the site. That makes the college's Anthropic agreement (data retention, training use) the governing one: confirm it with MDC IT and legal.
 - Use pseudonyms or hashed IDs in prompts; `openBadges.ts` already identifies learners by hashed ID.
 - Data stays in the browser (localStorage) and leaves when a student shares or a user exports JSON. A shared verify bundle contains the student's name in its canonical content even though the page never shows it (`verifyBundle.ts`).
 - Employer talent view: sharing is student opt-in; counsel to confirm consent wording.

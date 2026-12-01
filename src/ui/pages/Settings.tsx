@@ -145,9 +145,15 @@ export default function Settings() {
     <div className="va-page va-page-narrow" style={{ gap: 22 }}>
       <Blueprint style={{ padding: "20px 22px" }}>
         <div className="va-row-flex" style={{ marginBottom: 4 }}>
-          <h6 style={{ margin: 0 }}>Your Claude key</h6>
+          <h6 style={{ margin: 0 }}>Claude</h6>
           <span style={{ marginLeft: "auto" }}>
-            {live ? <Pill gate="pass">Key set · your own assignments run for real</Pill> : <Pill gate="watch">No key · recorded walkthroughs only</Pill>}
+            {s.apiKey ? (
+              <Pill gate="pass">Your own key · assignments run for real</Pill>
+            ) : s.serverKey ? (
+              <Pill gate="pass">Provided by this site · assignments run for real</Pill>
+            ) : (
+              <Pill gate="watch">No key · recorded walkthroughs only</Pill>
+            )}
           </span>
         </div>
         <p className="va-muted-125" style={{ margin: "0 0 14px", lineHeight: 1.55 }}>
@@ -156,12 +162,14 @@ export default function Settings() {
             : "Every page works on a seeded course. Paste a key to generate, judge and extract for real."}
         </p>
         <p style={{ margin: "0 0 14px", fontSize: 15.5, lineHeight: 1.6, maxWidth: "70ch" }}>
-          The key stays in this browser. It is sent only to <span className="va-mono">api.anthropic.com</span>, directly from this page, by the
-          official Anthropic SDK — never to any server of ours, because there is none. No key is bundled with the app and none is read from the
-          environment.
+          {s.serverKey
+            ? "This site provides a Claude key, so you don't need one: requests go through the site's own server, which adds the key. The key never reaches your browser. "
+            : ""}
+          {s.serverKey ? "Optional: paste your own key below to bill your own Anthropic account instead. " : ""}A key you paste stays in this browser and is sent only to{" "}
+          <span className="va-mono">api.anthropic.com</span>, directly from this page, by the official Anthropic SDK.
         </p>
 
-        <Field label="Anthropic API key" htmlFor="apiKey" hint="Starts with sk-ant-. Create one in the Anthropic Console.">
+        <Field label={s.serverKey ? "Your own Anthropic API key (optional)" : "Anthropic API key"} htmlFor="apiKey" hint="Starts with sk-ant-. Create one in the Anthropic Console.">
           <div style={{ display: "flex", gap: 8 }}>
             <input
               id="apiKey"

@@ -1,19 +1,25 @@
 import Anthropic from "@anthropic-ai/sdk";
 
+/** Same-site proxy that adds the site's ANTHROPIC_API_KEY (netlify/edge-functions/anthropic.ts). */
+export const PROXY_PATH = "/api/anthropic";
+
 /**
- * Browser client. The key comes from the Settings object only: it is never
- * read from the environment and never leaves this machine except in requests
- * to api.anthropic.com made by the official SDK.
+ * Browser client.
+ * - With a key the user pasted in Settings: calls api.anthropic.com directly with it.
+ * - Without one: calls this site's proxy, which adds the site's key on the server.
+ *   The placeholder key below never leaves the site; the proxy replaces it.
  *
  * `maxRetries: 0` because `withRetry` in errors.ts owns retry policy.
  * `timeout` is in milliseconds in the TypeScript SDK.
  */
-export function makeClient(apiKey: string, workspaceId?: string | null): Anthropic {
-  const ws = workspaceId?.trim();
+export function makeClient(apiKey: string | null, workspaceId?: string | null, opts: { maxRetries?: number } = {}): Anthropic {
+  const ws = apiKey ? workspaceId?.trim() : null;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
   return new Anthropic({
-    apiKey,
+    apiKey: apiKey || "site-key",
+    ...(apiKey ? {} : { baseURL: `${origin}${PROXY_PATH}` }),
     dangerouslyAllowBrowser: true,
-    maxRetries: 0,
+    maxRetries: opts.maxRetries ?? 0,
     timeout: 10 * 60 * 1000,
     ...(ws ? { defaultHeaders: { "anthropic-workspace-id": ws } } : {}),
   });

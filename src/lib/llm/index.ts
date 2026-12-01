@@ -20,11 +20,12 @@ export {
 } from "./prompts/anchors";
 
 /**
- * Live provider when the user has pasted a key, demo provider otherwise.
- * The key is read from the Settings object only; never from the environment.
+ * Live provider when the user has pasted a key or the site provides one (through
+ * /api/anthropic), demo provider otherwise. The browser never sees the site's key.
  */
 export function createProvider(settings: Settings): LlmProvider {
   const key = typeof settings.apiKey === "string" ? settings.apiKey.trim() : "";
   if (key.length > 0) return createLiveProvider({ ...settings, apiKey: key });
+  if (settings.serverKey) return createLiveProvider({ ...settings, apiKey: null });
   return createDemoProvider();
 }

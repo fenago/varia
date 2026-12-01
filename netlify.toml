@@ -17,3 +17,13 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Server-side keys: ANTHROPIC_API_KEY, GITHUB_TOKEN and DEEPGRAM_API_KEY are set in Netlify
+# (Site configuration → Environment variables) and used only by netlify/edge-functions/
+# (/api/anthropic, /api/knowledge, /api/speak, /api/transcribe, /api/status).
+# Optional: KNOWLEDGE_UPLOAD_CODE makes "Add knowledge" ask for a team code;
+# GITHUB_REPO / GITHUB_BRANCH override fenago/varia / main.
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"

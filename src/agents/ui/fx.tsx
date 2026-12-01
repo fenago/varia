@@ -5,7 +5,7 @@
  * in TypeScript and tuned to VARIA's Industry design system (steel accent, square corners).
  * Every effect respects prefers-reduced-motion.
  */
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import confetti from "canvas-confetti";
@@ -106,9 +106,12 @@ export function BlurText({ text, className = "", delay = 60 }: { text: string; c
   return (
     <span className={`ag-blurtext ${className}`} aria-label={text}>
       {words.map((w, i) => (
-        <span key={i} aria-hidden="true" style={{ animationDelay: reduceMotion() ? "0ms" : `${i * delay}ms` }}>
-          {w}{" "}
-        </span>
+        <Fragment key={i}>
+          <span aria-hidden="true" style={{ animationDelay: reduceMotion() ? "0ms" : `${i * delay}ms` }}>
+            {w}
+          </span>
+          {i < words.length - 1 ? " " : null}
+        </Fragment>
       ))}
     </span>
   );

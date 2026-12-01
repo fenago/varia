@@ -9,7 +9,7 @@ Ground every item in: `docs/team/varia-app.md` (what exists), `about.ts` GAPS (h
 
 ## Decided constraints (change only through a new decision-log entry approved by Dr. Lee)
 
-- Browser-only: no server, no database, no serverless functions; each user brings their own Anthropic key.
+- Static browser app plus thin Edge Functions holding the site's keys (no database); visitors don't paste keys.
 - Release is gated on P1, P2 and P4 individually; P3 is advisory; the joint score J is never the gate.
 - Prompting strategy follows the instructor's threat profile.
 - Phase 1 runs the pedagogical model on the existing LMS and faculty time before investing in tooling.
@@ -26,7 +26,7 @@ For each candidate: which user problem, what evidence (pilot observation, source
 
 ## What not to build (now)
 
-- Anything needing a server or database while the browser-only decision stands.
+- Anything needing a database or authentication while the current architecture decision stands.
 - Proctoring, lockdown or AI-detection features: they contradict integrity without surveillance.
 - AI grades that count: `eligibilityOf` in `src/lib/badges/credential.ts` rejects AI-suggested grades, keep it that way.
 - Student-facing task delivery that duplicates Canvas before LTI integration.

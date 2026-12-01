@@ -17,16 +17,25 @@ every page works immediately.
 
 ## Use your own Claude key
 
-Go to **Setup → API key & models** (`/settings`), paste your Anthropic API key, and press
-**Verify key**. That switches the app to **live mode**: the Import step really extracts a
-blueprint from your files, the Generate step really produces variants with Claude, and the
-judge really scores them.
+On the deployed site nobody pastes a key: the site's keys live in Netlify environment variables
+and are used only by the Edge Functions in `netlify/edge-functions/`.
 
-- The key is stored only in your browser (session storage by default; local storage if you tick
-  "Remember on this device").
-- It is sent only to `https://api.anthropic.com`, directly from your browser, by the official
-  Anthropic SDK. There is no server in between.
-- No key is bundled with the app and none is read from environment variables.
+| Netlify environment variable | Used for |
+|---|---|
+| `ANTHROPIC_API_KEY` | Live mode everywhere: extraction, generation, judging, the expert team (through `/api/anthropic`) |
+| `GITHUB_TOKEN` | "Add knowledge" in the Agents tab (fine-grained, Contents read/write on the repo) |
+| `DEEPGRAM_API_KEY` | Voice questions and spoken answers in the Agents tab |
+| `KNOWLEDGE_UPLOAD_CODE` (optional) | Makes "Add knowledge" ask for a team code |
+
+With `ANTHROPIC_API_KEY` set, the app is in **live mode**: the Import step really extracts a
+blueprint, Generate really produces variants with Claude, and the judge really scores them.
+Without it, every page runs in demo mode on recorded data. A visitor may still paste their own
+Anthropic key in **Setup → API keys & models**; it stays in their browser and goes straight to
+Anthropic. Locally, `npx vite` has no functions (demo mode or your own key); `netlify dev` runs them
+with a `.env` file (never commit it).
+
+Set a monthly spend limit for the site's key in the Anthropic Console: the proxy only accepts
+requests from the site's own pages, but the site is public.
 
 ## Deploy on Netlify
 

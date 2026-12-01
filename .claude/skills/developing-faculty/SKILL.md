@@ -21,7 +21,7 @@ People: Amy Crowley-Gonsoulin, Director of Faculty Development, is a faculty lea
 - Phase 1 runs on existing LMS and faculty time (`docs/team/decision-log.md`). Do not promise time savings; no project document measures them.
 - Track actual hours per step in the first cohort and report them. Grading process artifacts takes time; plan it.
 - Remove work elsewhere when adding checkpoints (fewer, richer assessments).
-- Live mode needs each user's own Anthropic API key (`docs/team/varia-app.md`); demo mode needs none. Clarify who provides keys before training.
+- On the deployed site, live mode uses the college's key held by the site, so faculty paste nothing (`docs/team/varia-app.md`). Training on a local copy without the site key runs in demo mode.
 
 ## Early adopters and community of practice
 

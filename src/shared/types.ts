@@ -472,8 +472,10 @@ export interface InstitutionSet {
 // ---------------------------------------------------------------------------
 
 export interface Settings {
-  /** Pasted by the user. Never bundled, never sent anywhere but api.anthropic.com. */
+  /** Pasted by the user (optional). Never bundled, never sent anywhere but api.anthropic.com. */
   apiKey: string | null;
+  /** The site provides a Claude key (ANTHROPIC_API_KEY on Netlify, used through /api/anthropic). */
+  serverKey?: boolean;
   /** Anthropic workspace id ("wrkspc_…"). Required only when the key is organisation-level. */
   workspaceId?: string | null;
   /** true = localStorage, false = sessionStorage (cleared when the tab closes) */

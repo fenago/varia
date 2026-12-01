@@ -1,12 +1,12 @@
 /**
- * Voice for the Agents tab, straight from the browser with the user's own Deepgram key
- * (Deepgram allows browser requests): record a question (MediaRecorder → Deepgram nova-3)
- * and read answers aloud (Deepgram Aura-2). Marisol's 15–30 second spoken summary is
+ * Voice for the Agents tab through this site's Deepgram key (DEEPGRAM_API_KEY, used by
+ * /api/transcribe and /api/speak on the server): record a question (MediaRecorder → nova-3)
+ * and read answers aloud (Aura-2). Marisol's 15–30 second spoken summary is
  * written by Claude (claude.ts) and read with her voice.
  */
 import { useSyncExternalStore } from "react";
 import { DEFAULT_VOICES, FALLBACK_VOICE, VOICE_IDS, SPEAK_MAX_CHARS } from "./voices";
-import { agentKeys, useAgentKeys } from "./keys";
+import { services, useServices } from "@lib/services";
 import { summarizeForSpeech } from "./claude";
 
 export class VoiceError extends Error {
@@ -17,7 +17,7 @@ export class VoiceError extends Error {
   }
 }
 
-export const NOT_SET_UP = "Voice isn't set up yet: add a Deepgram key in Setup → API key & models. You can keep typing your questions.";
+export const NOT_SET_UP = "Voice isn't available on this site yet (no Deepgram key configured). You can keep typing your questions.";
 
 // ---------- preferences (remembered in this browser) ----------
 const VOICE_KEY = "varia.agent-voices";
@@ -71,9 +71,9 @@ export function usePrefs(): Prefs {
   );
 }
 
-export const voiceEnabled = () => !!agentKeys().deepgramKey;
+export const voiceEnabled = () => services().deepgram;
 export function useVoiceEnabled(): boolean {
-  return !!useAgentKeys((s) => s.deepgramKey);
+  return useServices((s) => s.deepgram);
 }
 
 // ---------- text → speakable chunks ----------
@@ -143,25 +143,24 @@ let audio: HTMLAudioElement | null = null;
 let aborter: AbortController | null = null;
 
 async function deepgramError(res: Response): Promise<VoiceError> {
-  if (res.status === 401 || res.status === 403) return new VoiceError("Deepgram rejected the key. Check it in Setup → API key & models.", "auth");
+  if (res.status === 503) return new VoiceError(NOT_SET_UP, "voice_not_configured");
   let msg = "";
   try {
-    const data = (await res.json()) as { err_msg?: string; message?: string };
-    msg = data.err_msg || data.message || "";
+    const data = (await res.json()) as { error?: string; err_msg?: string; message?: string };
+    msg = data.error || data.err_msg || data.message || "";
   } catch {
     /* not JSON */
   }
-  return new VoiceError(`Deepgram error ${res.status}${msg ? `: ${msg}` : ""}`);
+  return new VoiceError(`Voice error ${res.status}${msg ? `: ${msg}` : ""}`);
 }
 
 async function fetchAudio(text: string, voice: string, signal: AbortSignal): Promise<string> {
-  const key = agentKeys().deepgramKey;
-  if (!key) throw new VoiceError(NOT_SET_UP, "voice_not_configured");
+  if (!voiceEnabled()) throw new VoiceError(NOT_SET_UP, "voice_not_configured");
   const model = VOICE_IDS.has(voice) ? voice : FALLBACK_VOICE;
-  const res = await fetch(`https://api.deepgram.com/v1/speak?model=${encodeURIComponent(model)}`, {
+  const res = await fetch("/api/speak", {
     method: "POST",
-    headers: { authorization: `Token ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ text: text.slice(0, SPEAK_MAX_CHARS) }),
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: text.slice(0, SPEAK_MAX_CHARS), voice: model }),
     signal,
   });
   if (!res.ok) throw await deepgramError(res);
@@ -313,17 +312,16 @@ export async function startRecording({ onAutoStop }: { onAutoStop?: () => void }
 }
 
 export async function transcribe(blob: Blob, signal?: AbortSignal): Promise<string> {
-  const key = agentKeys().deepgramKey;
-  if (!key) throw new VoiceError(NOT_SET_UP, "voice_not_configured");
-  const res = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true&punctuate=true", {
+  if (!voiceEnabled()) throw new VoiceError(NOT_SET_UP, "voice_not_configured");
+  const res = await fetch("/api/transcribe", {
     method: "POST",
-    headers: { authorization: `Token ${key}`, "content-type": blob.type || "audio/webm" },
+    headers: { "content-type": (blob.type || "audio/webm").split(";")[0] },
     body: blob,
     signal,
   });
   if (!res.ok) throw await deepgramError(res);
-  const data = (await res.json()) as { results?: { channels?: { alternatives?: { transcript?: string }[] }[] } };
-  const transcript = data.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() || "";
+  const data = (await res.json()) as { transcript?: string };
+  const transcript = data.transcript?.trim() || "";
   if (!transcript) throw new VoiceError("I didn't catch that. Try again, a little closer to the microphone, or type your question.");
   return transcript;
 }

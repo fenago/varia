@@ -4,6 +4,9 @@ import { BrowserRouter } from "react-router-dom";
 import "./ui/styles/tokens.css";
 import "./ui/styles/app.css";
 import { App } from "./ui/router";
+import { loadServices } from "./lib/services";
+
+void loadServices(); // which keys the site provides (Claude, GitHub, Deepgram)
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

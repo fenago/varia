@@ -1,5 +1,6 @@
-// QA for the Agents tab with no real keys: Playwright intercepts api.anthropic.com, api.github.com
-// and api.deepgram.com and answers with realistic canned responses, so the whole real code path runs:
+// QA for the Agents tab with no real keys: Playwright intercepts the site's own endpoints
+// (/api/status, /api/anthropic, /api/knowledge, /api/speak — the Netlify Edge Functions that hold
+// the keys) and answers with realistic canned responses, so the whole real browser code path runs:
 // routing → experts (streaming) → debate → rebuttals → red team → synthesis → spoken summary,
 // one-expert chat, Add knowledge (GitHub commit), and voice playback.
 //
@@ -12,6 +13,7 @@ const OUT = process.argv[3] || "qa/agents";
 mkdirSync(OUT, { recursive: true });
 
 const calls = { anthropic: [], github: [], deepgram: [] };
+let siteKeys = false; // what /api/status reports
 const sse = (events) => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
 const message = (model, content, extra = {}) => ({
   id: "msg_qa_" + Math.random().toString(36).slice(2), type: "message", role: "assistant", model, content,
@@ -78,24 +80,27 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 page.on("console", (m) => m.type() === "error" && errors.push(`console: ${m.text()}`));
 
-await page.route("https://api.anthropic.com/**", async (route) => {
+await page.route("**/api/status", (route) =>
+  route.fulfill({ status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify({ claude: siteKeys, github: siteKeys, deepgram: siteKeys, repo: "fenago/varia", uploadCode: false }) }),
+);
+await page.route("**/api/anthropic/**", async (route) => {
   const body = route.request().postDataJSON();
+  calls.urls = [...(calls.urls || []), route.request().url().replace(/^https?:\/\/[^/]+/, "")];
+  calls.keyHeaders = [...(calls.keyHeaders || []), route.request().headers()["x-api-key"]];
   calls.anthropic.push({ model: body.model, stream: !!body.stream, effort: body.output_config?.effort, format: !!body.output_config?.format, cached: Array.isArray(body.system) && body.system.every((b) => b.cache_control), fallbacks: body.fallbacks, betaHeader: route.request().headers()["anthropic-beta"] });
-  const r = anthropicReply(body);
+  let r = anthropicReply(body);
+  if (body.stream && !r.stream) r = { stream: streamBody(body.model, r.content.map((c) => c.text).join("")) };
   if (r.stream) return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream", "access-control-allow-origin": "*" }, body: r.stream });
   return route.fulfill({ status: 200, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: JSON.stringify(r) });
 });
-await page.route("https://api.github.com/**", async (route) => {
+await page.route("**/api/knowledge", async (route) => {
   const req = route.request();
-  calls.github.push({ method: req.method(), url: req.url(), auth: req.headers()["authorization"]?.slice(0, 13) });
-  if (req.method() === "GET") return route.fulfill({ status: 404, body: "{}", headers: { "access-control-allow-origin": "*" } });
   const b = req.postDataJSON();
-  calls.github[calls.github.length - 1].message = b.message;
-  calls.github[calls.github.length - 1].decoded = Buffer.from(b.content, "base64").toString("utf8").slice(0, 120);
-  return route.fulfill({ status: 201, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: JSON.stringify({ content: { html_url: "https://github.com/fenago/varia/blob/main/x.md" } }) });
+  calls.github.push({ method: req.method(), agent: b.agent, kind: b.kind, title: b.title, content: String(b.content).slice(0, 80) });
+  return route.fulfill({ status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify({ path: `knowledge/${b.agent}/2026-12-01-qa-note.md`, url: "https://github.com/fenago/varia/blob/main/x.md" }) });
 });
-await page.route("https://api.deepgram.com/**", async (route) => {
-  calls.deepgram.push({ url: route.request().url(), auth: route.request().headers()["authorization"]?.slice(0, 6) });
+await page.route("**/api/speak", async (route) => {
+  calls.deepgram.push({ voice: route.request().postDataJSON().voice });
   // 0.2 s of silence as WAV
   const sr = 8000, n = 1600, buf = Buffer.alloc(44 + n * 2);
   buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write("WAVE", 8); buf.write("fmt ", 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
@@ -119,21 +124,18 @@ await step("home shows the video", async () => {
   await page.screenshot({ path: `${OUT}/01-home.png` });
 });
 
-await step("agents tab without a key shows the setup notice", async () => {
+await step("agents tab on a site without keys shows the notice", async () => {
   await page.goto(`${BASE}/agents`);
-  await page.getByText("Add your Anthropic API key to talk to the team").waitFor({ timeout: 15000 });
+  await page.getByText("The team isn't connected to Claude on this site yet").waitFor({ timeout: 15000 });
   await page.getByRole("link", { name: "Agents" }).first().waitFor();
   await page.screenshot({ path: `${OUT}/02-agents-nokey.png` });
 });
 
-await step("settings accepts the three keys", async () => {
+await step("settings shows the site's keys (nothing to paste)", async () => {
+  siteKeys = true;
   await page.goto(`${BASE}/settings`);
-  await page.fill("#apiKey", "sk-ant-qa-test-key");
-  await page.getByRole("button", { name: "Save key", exact: true }).click();
-  await page.fill("#ghToken", "github_pat_qa");
-  await page.fill("#dgKey", "dg_qa_key");
-  await page.getByRole("button", { name: "Save keys" }).click();
-  await page.getByText("GitHub set").waitFor();
+  await page.getByText("Provided by this site").waitFor({ timeout: 15000 });
+  await page.locator("#agent-keys").getByText("On", { exact: true }).nth(2).waitFor();
   await page.locator("#agent-keys").screenshot({ path: `${OUT}/03-settings-keys.png` });
 });
 
@@ -196,7 +198,6 @@ for (const c of calls.anthropic) {
 console.log(by);
 console.log("GitHub:", JSON.stringify(calls.github, null, 1));
 console.log("Deepgram calls:", calls.deepgram.length, calls.deepgram[0] || "");
-const keyLeak = calls.github.some((c) => (c.decoded || "").includes("sk-ant"));
-console.log("Key leaked into commit:", keyLeak);
+console.log("Claude URLs:", [...new Set(calls.urls || [])], "x-api-key sent by browser:", [...new Set(calls.keyHeaders || [])]);
 console.log("Errors:", errors.length ? errors : "none");
 await browser.close();

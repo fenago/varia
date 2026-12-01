@@ -1,19 +1,21 @@
 /**
- * Claude calls for the Agents tab, made from the browser with the user's own key
- * (VARIA's rule: no server; see CLAUDE.md). Ports the buyblack Netlify Functions
- * (chat, route, react, synthesize, summarize) to client-side functions.
+ * Claude calls for the Agents tab. They go through this site's proxy (/api/anthropic,
+ * which adds the site's ANTHROPIC_API_KEY on the server) or, if the user pasted their own
+ * key in Settings, straight to Anthropic. Ports the buyblack functions (chat, route,
+ * react, synthesize, summarize) to the browser.
  *
  * API practice (claude-api skill / platform docs, December 2026):
  * - Opus 5.5 and Sonnet 5.5; depth via output_config.effort; no sampling params, no prefill.
  * - Research pack first, then the agent's prompt, each with cache_control, so the pack is
  *   cached and shared across agents on the same model.
- * - Structured outputs via beta.messages.parse + betaZodOutputFormat; streaming via beta.messages.stream.
+ * - Structured outputs via betaZodOutputFormat, streamed (the proxy must start its response within 40 s).
  * - Server-side refusal fallbacks on Opus 5.5 / Sonnet 5.5; refusals checked before reading content.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod/v4";
 import { useSettings } from "@lib/store/settings";
+import { makeClient } from "@lib/llm/client";
 import { BY_NAME, NIA, NOT_ROUTABLE, SKEPTIC, TEAM } from "./team";
 
 type Tier = "opus" | "sonnet" | "haiku";
@@ -54,29 +56,19 @@ const modelFor = (agent: string) => {
   return { tier, id: MODEL_IDS[tier], effort: EFFORT[tier] };
 };
 
-let cached: { key: string; ws: string | null; client: Anthropic } | null = null;
+let cached: { key: string | null; ws: string | null; client: Anthropic } | null = null;
 function client(): Anthropic {
   const s = useSettings.getState();
-  const key = s.apiKey?.trim();
-  if (!key) throw new AgentError("Add your Anthropic API key in Setup → API key & models to talk to the team.", "no_key");
-  const ws = s.workspaceId?.trim() || null;
-  if (!cached || cached.key !== key || cached.ws !== ws) {
-    cached = {
-      key,
-      ws,
-      client: new Anthropic({
-        apiKey: key,
-        dangerouslyAllowBrowser: true,
-        maxRetries: 2,
-        ...(ws ? { defaultHeaders: { "anthropic-workspace-id": ws } } : {}),
-      }),
-    };
-  }
+  const key = s.apiKey?.trim() || null;
+  if (!key && !s.serverKey) throw new AgentError("This site has no Claude key configured yet. Ask the site owner, or paste your own key in Setup → API keys & models.", "no_key");
+  const ws = key ? s.workspaceId?.trim() || null : null;
+  if (!cached || cached.key !== key || cached.ws !== ws) cached = { key, ws, client: makeClient(key, ws, { maxRetries: 2 }) };
   return cached.client;
 }
 
 export function hasClaudeKey(): boolean {
-  return !!useSettings.getState().apiKey?.trim();
+  const s = useSettings.getState();
+  return !!s.apiKey?.trim() || !!s.serverKey;
 }
 
 function toAgentError(err: unknown): AgentError {
@@ -173,7 +165,7 @@ async function parseAs<T>(agent: string, extraSystem: string, content: string, s
       messages: [{ role: "user" as const, content }],
       output_config: { effort: "low" as Effort, format: betaZodOutputFormat(schema) },
     });
-    const res = await client().beta.messages.parse(params as never, signal ? { signal } : undefined);
+    const res = await client().beta.messages.stream(params as never, signal ? { signal } : undefined).finalMessage();
     if (res.stop_reason === "refusal") throw new AgentError("The model declined this request.", "refusal");
     const parsed = (res as unknown as { parsed_output: T | null }).parsed_output;
     if (!parsed) throw new AgentError("Couldn't read the model's structured answer. Try again.");

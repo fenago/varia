@@ -157,7 +157,7 @@ export function VoiceBar() {
           <span>Read answers aloud</span>
         </label>
       ) : (
-        <span className="ag-voice-note">Voice is off · add a Deepgram key in <a href="/settings#agent-keys">Setup</a> to talk and listen.</span>
+        <span className="ag-voice-note">Voice isn't available on this site yet · you can keep typing.</span>
       )}
       {playback.state !== "idle" && (
         <button type="button" className="ag-stop-speaking" onClick={stopSpeaking}>

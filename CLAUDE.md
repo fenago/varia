@@ -24,16 +24,26 @@ the paper wins for how a number is computed.
 
 ## Architecture (decided — do not relitigate)
 
-**Everything runs in the browser. There is no server, no database, no serverless function.**
+**The app runs in the browser. The only server code is a set of thin Netlify Edge Functions that
+hold the site's keys** (decided 2026-12-01: visitors must not have to paste keys). No database.
 
-- **Why:** the user pastes their own Anthropic key; it must never be bundled or sent to any
-  server we run. Netlify Functions time out long before a 34-variant run with five judge samples
-  each would finish. A static site with client-side Claude calls is the only Netlify-seamless shape.
-- **Key handling:** the Settings page (`/settings`) has a paste box. The key is stored in
-  `localStorage` (if "remember on this device" is ticked) or `sessionStorage` (otherwise) under
-  `varia.settings`. It is only ever sent to `https://api.anthropic.com` by the official SDK with
-  `dangerouslyAllowBrowser: true`. No key → **demo mode**. Key present → **live mode**. Never
-  read a key from `import.meta.env`, never ship a default.
+- **Site keys (Netlify environment variables, server only):** `ANTHROPIC_API_KEY`,
+  `GITHUB_TOKEN`, `DEEPGRAM_API_KEY` (optional: `KNOWLEDGE_UPLOAD_CODE`, `GITHUB_REPO`,
+  `GITHUB_BRANCH`). They are read only in `netlify/edge-functions/` and never reach the browser,
+  the bundle or `import.meta.env`.
+- **Endpoints:** `/api/status` (which keys exist), `/api/anthropic/v1/messages` (pass-through
+  proxy for the official SDK: model allowlist, `max_tokens` ≤ 32k, same-origin only, no tools),
+  `/api/knowledge` (Add knowledge → GitHub commit), `/api/speak` and `/api/transcribe` (Deepgram).
+- **Why Edge Functions:** a streamed Claude answer can run for minutes. Regular Netlify Functions
+  stop at 60 s; Edge Functions only need to start the response within 40 s, and time spent
+  waiting on Anthropic doesn't count. So every Claude call is **streamed** (structured calls use
+  `messages.stream(...).finalMessage()`, not `messages.parse`).
+- **Key handling in the browser:** `src/lib/services.ts` reads `/api/status` at start-up. If the site
+  has a Claude key, the app is in **live mode** and `makeClient(null)` points the SDK at
+  `/api/anthropic` with a placeholder key the proxy replaces. A user may still paste their own key
+  on `/settings` (stored in `localStorage`/`sessionStorage` under `varia.settings`); it then goes
+  straight to `https://api.anthropic.com` and takes precedence. No site key and no pasted key →
+  **demo mode** (also the case under plain `vite` dev; use `netlify dev` to run the functions).
 - **State:** one `Workspace` object (see types) persisted to `localStorage["varia.workspace.v1"]`
   via zustand `persist`. Export/import as JSON from Settings. "Reset to demo data" reseeds.
 - **LLM calls:** `@anthropic-ai/sdk` in the browser. Metrics computed in TypeScript in the browser.
