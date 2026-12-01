@@ -66,6 +66,7 @@ export default function Generate() {
   const navigate = useNavigate();
   const ws = useWorkspace();
   const settings = useSettings();
+  const viaSite = !!settings.serverKey && !settings.apiKey; // the site's own Claude key
   const bp = activeBlueprint(ws);
   const run = activeRun(ws);
 
@@ -311,7 +312,7 @@ export default function Generate() {
               </button>
               {recorded && !forReal && settings.mode === "live" && (
                 <button type="button" className="btn btn-ghost" onClick={() => setConfirmReal(true)}>
-                  Run this sample for real with my key
+                  {viaSite ? "Run this sample for real" : "Run this sample for real with my key"}
                 </button>
               )}
               {recorded && forReal && (
@@ -328,12 +329,12 @@ export default function Generate() {
               actions={
                 <>
                   <button type="button" className="btn btn-secondary" onClick={() => setConfirmReal(false)}>Keep the recorded walkthrough</button>
-                  <BlueprintButton onClick={() => { setConfirmReal(false); setForReal(true); void generate("live"); }}>Yes, spend from my key</BlueprintButton>
+                  <BlueprintButton onClick={() => { setConfirmReal(false); setForReal(true); void generate("live"); }}>{viaSite ? "Yes, run it for real" : "Yes, spend from my key"}</BlueprintButton>
                 </>
               }
             >
               <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6 }}>
-                This calls Anthropic with your key: {n} version{n === 1 ? "" : "s"} written by {modelLabel(settings.generatorModel)} and checked by {modelLabel(settings.judgeModel)}, about ${est.usd.toFixed(2)} at list prices. The recorded walkthrough stays available afterwards.
+                This calls Claude{viaSite ? "" : " with your key"}: {n} version{n === 1 ? "" : "s"} written by {modelLabel(settings.generatorModel)} and checked by {modelLabel(settings.judgeModel)}, about ${est.usd.toFixed(2)} at list prices. The recorded walkthrough stays available afterwards.
               </p>
             </Dialog>
             {enabledDims.length === 0 && (
@@ -349,7 +350,7 @@ export default function Generate() {
             )}
             {source === "live" && settings.mode === "live" && (
               <div className="va-muted-12" style={{ marginTop: 10, lineHeight: 1.5 }}>
-                {modelLabel(settings.generatorModel)} writes the versions and {modelLabel(settings.judgeModel)} checks them. Calls go straight from this browser to Anthropic and are charged to your key.
+                {modelLabel(settings.generatorModel)} writes the versions and {modelLabel(settings.judgeModel)} checks them. {viaSite ? "The site's Claude key pays for the calls; you don't need one." : "Calls go straight from this browser to Anthropic and are charged to your key."}
               </div>
             )}
             {source === "live" && settings.mode !== "live" && (

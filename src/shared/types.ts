@@ -11,7 +11,7 @@
 // Modes, enums
 // ---------------------------------------------------------------------------
 
-/** `demo` = no key, seeded fixtures. `live` = pasted key, real Claude calls. */
+/** `demo` = no key, seeded fixtures. `live` = the site's key or a pasted key, real Claude calls. */
 export type Mode = "demo" | "live";
 
 export type Gate = "pass" | "fail" | "advisory";

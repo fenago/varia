@@ -46,7 +46,7 @@ describe("recorded-first: samples never spend tokens unless asked", () => {
     ws.setActiveBlueprint(bp.id);
     await expect(
       useWorkspace.getState().startRun({ source: "live", threatProfile: "high-stakes", strategy: "zero-shot", n: 3, enabledDimensions: ["domain"], generatorModel: "claude-opus-5", judgeModel: "claude-sonnet-5", judgeSamples: 3 }),
-    ).rejects.toThrow(/Add your key/);
+    ).rejects.toThrow(/isn.t connected on this site/);
   });
 
   it("releasing a replayed run brings the recorded sample submissions with it", async () => {

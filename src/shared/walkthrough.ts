@@ -205,7 +205,7 @@ export const WALKTHROUGH: WalkStop[] = [
     route: { kind: "path", path: "/import" },
     title: "You did it",
     happened: "In six steps you took an employer's problem to graded, verified student work that the employer can see.",
-    why: "Load, check, make, check the versions, release, grade. Nothing was proctored, nothing was typed twice, and nothing was spent. Your own assignment goes through the same six steps: add your key in Settings, upload the sheet, and start with three versions.",
+    why: "Load, check, make, check the versions, release, grade. Nothing was proctored, nothing was typed twice, and nothing was spent. Your own assignment goes through the same six steps: upload the sheet and start with three versions.",
     doNow: "Press Finish to leave the walkthrough, or Back to revisit any stop.",
     target: "upload-own",
     advance: "manual",

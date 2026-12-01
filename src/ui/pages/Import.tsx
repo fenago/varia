@@ -203,7 +203,7 @@ export default function Import() {
         result.extractedBy === "recorded"
           ? `${result.sample.organisation} · Recorded walkthrough · nothing is spent`
           : result.extractedBy === "claude"
-            ? `Loaded from the ${result.sample.organisation} sample · read with Claude using your key`
+            ? `Loaded from the ${result.sample.organisation} sample · read with Claude`
             : `Loaded from the ${result.sample.organisation} sample · read by the local parser`,
       );
       setRepairNote(result.repairs.length ? `Filled in from the sample files: ${result.repairs.join("; ")}.` : "");
@@ -358,10 +358,10 @@ export default function Import() {
               <div style={{ marginBottom: 12 }}>
                 <h6 style={{ margin: "0 0 4px" }} data-walk="upload-own">Upload my own</h6>
                 <p className="va-muted-125" style={{ margin: 0 }}>
-                  Word, PDF or plain text. Add the rubric and your model answer if they are separate files, and a class list (CSV) if you have one. Everything is read in this browser and nothing is uploaded anywhere.
+                  Word, PDF or plain text. Add the rubric and your model answer if they are separate files, and a class list (CSV) if you have one. Files are read in this browser and aren't stored anywhere; only their text goes to Claude to find the blueprint.
                 </p>
                 <p className="va-muted-125" style={{ margin: "6px 0 0" }}>
-                  {keySet ? `Uses your key · about $${estimateRunCost(3, settingsState.judgeSamples).usd.toFixed(2)} for 3 versions` : <>Add your key in <Link to="/settings">Settings</Link> to run your own assignment; the samples above are free.</>}
+                  {keySet ? `${settingsState.apiKey ? "Uses your key" : "Runs for real"} · about $${estimateRunCost(3, settingsState.judgeSamples).usd.toFixed(2)} for 3 versions` : <>Add your key in <Link to="/settings">Settings</Link> to run your own assignment; the samples above are free.</>}
                 </p>
               </div>
               <FileDrop

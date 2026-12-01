@@ -363,7 +363,7 @@ export const useWorkspace = create<WorkspaceState>()(
         const fixture = bp.sampleId ? getFixture(bp.sampleId) : fixtureForBlueprint(bp.id, bp.name);
         const source: "recorded" | "live" = opts.source ?? (fixture ? "recorded" : "live");
         if (source === "live" && settings.mode !== "live") {
-          throw new Error("Add your key in Settings to make versions for your own assignment. The five samples replay their recorded runs without a key.");
+          throw new Error("Claude isn't connected on this site, so only the five recorded samples can run. Paste your own key in Settings to make versions for your own assignment.");
         }
         if (source === "recorded" && !fixture) {
           throw new Error("There is no recorded run for this assignment to replay.");

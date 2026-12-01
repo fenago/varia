@@ -847,3 +847,11 @@ h2, h3 { text-wrap: balance; }
 /* Home page video */
 .va-video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--color-accent-900); }
 .va-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Rail accordion */
+.va-railhd-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.va-railhd-btn:hover { color: #fff; }
+.va-railhd-btn:focus-visible { outline: 2px solid var(--color-accent-400, #8fb0d0); outline-offset: 2px; }
+.va-railhd-chev { transition: transform 160ms ease; transform: rotate(-90deg); flex: none; margin-right: 6px; }
+.va-railhd-chev.is-open { transform: rotate(0deg); }
+@media (prefers-reduced-motion: reduce) { .va-railhd-chev { transition: none; } }
