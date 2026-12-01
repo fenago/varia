@@ -374,3 +374,20 @@ body.ag-noscroll { overflow: hidden; }
 .ag-starters.is-strip { flex-direction: row; flex-wrap: wrap; gap: 10px 24px; padding: 10px 2px 2px; }
 .ag-starters.is-strip .ag-starter { font-size: 14px; padding: 6px 10px; }
 .ag-live-empty { top: 42%; }
+
+/* ---------- project-team twins ---------- */
+.ag-project { border-top: 1px dashed var(--color-divider); padding-top: 10px; }
+.ag-project-switch { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; padding: 4px 8px; cursor: pointer; }
+.ag-project-switch input { margin-top: 3px; }
+.ag-project-hint { font-size: 12.5px; padding: 2px 8px 6px; margin: 0; }
+.ag-project-row { display: flex; align-items: center; gap: 4px; padding-left: 8px; }
+.ag-project-row .ag-agent { flex: 1; min-width: 0; }
+
+/* sidebar accordion */
+.ag-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; cursor: pointer; text-align: left; padding: 4px 8px; }
+.ag-group-toggle:hover { color: var(--color-accent-800); }
+.ag-group-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.ag-group-count { font-family: var(--font-body, inherit); letter-spacing: 0; color: var(--color-neutral-600); margin-left: 4px; }
+.ag-group-chev { transition: transform 160ms ease; transform: rotate(-90deg); font-size: 12px; }
+.ag-group-chev.is-open { transform: rotate(0deg); }
+@media (prefers-reduced-motion: reduce) { .ag-group-chev { transition: none; } }

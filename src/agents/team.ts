@@ -21,7 +21,7 @@ export const NIA = "orchestrator";
 export const ORCH = BY_NAME[NIA];
 export const SKEPTIC = "red-team-skeptic";
 /** Agents the orchestrator never routes to as regular experts in the app. */
-export const NOT_ROUTABLE = new Set([NIA, SKEPTIC, "meta-agent"]);
+export const NOT_ROUTABLE = new Set([NIA, SKEPTIC, "meta-agent", ...TEAM.filter((a) => a.domain === "Project team").map((a) => a.name)]);
 
 export const GROUPS: [string, string[]][] = [
   ["Leadership", ["Leadership"]],
@@ -31,5 +31,7 @@ export const GROUPS: [string, string[]][] = [
   ["Technology", ["Technical"]],
   ["Quality control & team", ["Quality control & team", "Other"]],
 ];
+/** Simulated perspectives of the real project team; shown in their own switchable group. */
+export const PROJECT_GROUP_LABEL = "Project team (simulated)";
 
 export const first = (name: string) => BY_NAME[name]?.persona || name;

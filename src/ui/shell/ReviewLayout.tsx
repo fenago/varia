@@ -65,6 +65,8 @@ export function ReviewLayout() {
         Miami Dade College · AI Assessment Grant · nothing on this page is stored anywhere but your browser
         {" · "}
         <Link to="/outcomes" className="va-foot-link">Grant outcomes report →</Link>
+        {" · "}
+        <Link to="/value" className="va-foot-link">Value for the college and employers →</Link>
       </footer>
     </div>
   );

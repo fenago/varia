@@ -88,6 +88,17 @@ export const DEFAULT_VOICES: Record<string, string> = {
   "ux-accessibility-designer": "aura-2-cora-en",
   "red-team-skeptic": "aura-2-zeus-en",
   "stakeholder-panel": "aura-2-andromeda-en",
+  // Project-team perspective twins (off by default). Gendered voices only where the person's own org bio makes pronouns clear
+  // (Pumariega, Delgado); the rest were chosen by persona traits, not by name.
+  "pumariega-twin": "aura-2-minerva-en",
+  "delgado-twin": "aura-2-jupiter-en",
+  "crowley-gonsoulin-twin": "aura-2-phoebe-en",
+  "schuemann-twin": "aura-2-aries-en",
+  "berbick-twin": "aura-2-juno-en",
+  "mouli-twin": "aura-2-ophelia-en",
+  "gardner-twin": "aura-2-delia-en",
+  "gordon-twin": "aura-2-cordelia-en",
+  "durand-twin": "aura-2-odysseus-en",
 };
 
 export const voiceById = (id: string): VoiceOption => VOICES.find((v) => v.id === id) ?? VOICES.find((v) => v.id === FALLBACK_VOICE)!;

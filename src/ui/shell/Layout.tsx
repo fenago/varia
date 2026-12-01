@@ -108,6 +108,8 @@ export function Layout() {
         </div>
         <footer className="va-foot va-no-print">
           <Link to="/outcomes">Grant outcomes report — the numbers this pilot reports on →</Link>
+          <span className="va-foot-sep" aria-hidden="true"> · </span>
+          <Link to="/value">Value for the college and employers →</Link>
         </footer>
       </main>
     </div>

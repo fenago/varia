@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { create } from "zustand";
 import { useSettings } from "@lib/store/settings";
-import { TEAM, BY_NAME, ORCH, SKEPTIC, GROUPS, NIA, type AgentInfo } from "../team";
+import { TEAM, BY_NAME, ORCH, SKEPTIC, GROUPS, NIA, PROJECT_GROUP_LABEL, type AgentInfo } from "../team";
 import { streamAgent, expertBrief, routeQuestion, redTeamPrompt, synthesize, loadPrompts, AgentError, type ChatMessage } from "../claude";
 import { uploadKnowledge, UPLOAD_EXT, UPLOAD_MAX, UploadError, NO_GITHUB, getTeamCode, setTeamCode } from "../github";
 import { useServices } from "@lib/services";
@@ -16,6 +16,7 @@ import { Markdown, Avatar, ModelBadge, Shiny, SpotlightCard, ClickSpark } from "
 import { SpeakButton, VoiceBar, VoicePicker, NiaListen } from "./VoiceControls";
 import LiveView, { type LiveRun } from "./LiveView";
 import { Composer, Starters } from "./Composer";
+import { PROJECT_TEAM, MAX_TWINS_PER_RUN, useProjectTeam } from "../projectTeam";
 import "./agents.css";
 
 export const TEAM_ID = "__team__";
@@ -65,14 +66,78 @@ export const useConversations = create<Conversations>((set) => ({
   set: (patch) => set((s) => (typeof patch === "function" ? patch(s) : patch)),
 }));
 
+// ---------- project-team twins (off by default) ----------
+function ProjectTeamGroup({ selected, onSelect }: { selected: string; onSelect: (s: string) => void }) {
+  const { enabled, selected: picked, setEnabled, toggle } = useProjectTeam();
+  if (!PROJECT_TEAM.length) return null;
+  return (
+    <div className={`ag-group ag-project ${enabled ? "is-on" : ""}`}>
+      <div className="ag-group-label">{PROJECT_GROUP_LABEL}</div>
+      <label className="ag-project-switch">
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <span>
+          <b>Include the project team</b>
+          <span className="text-muted"> · simulated perspectives of the MDC, Common Group and Axim team, built from public sources. Off by default.</span>
+        </span>
+      </label>
+      {enabled && (
+        <>
+          <p className="ag-project-hint text-muted">Tick up to {MAX_TWINS_PER_RUN} to add their perspective to Marisol's team answers. Click a name to ask them directly.</p>
+          {PROJECT_TEAM.map((a) => (
+            <div key={a.name} className={`ag-project-row ${selected === a.name ? "is-active" : ""}`}>
+              <input type="checkbox" aria-label={`Include ${a.persona} in team answers`} checked={picked.includes(a.name)} onChange={() => toggle(a.name)} />
+              <button type="button" className={`ag-agent ${selected === a.name ? "is-active" : ""}`} onClick={() => onSelect(a.name)} title={a.description}>
+                <Avatar agent={a} />
+                <span className="ag-who">
+                  <span className="ag-line1">{a.persona}</span>
+                  <span className="ag-line2">{a.title}</span>
+                </span>
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 // ---------- sidebar ----------
+const GROUPS_KEY = "varia.agent-groups-open";
+function GroupHead({ label, count, open, onToggle }: { label: string; count: number; open: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="ag-group-label ag-group-toggle" aria-expanded={open} onClick={onToggle}>
+      <span>{label} <span className="ag-group-count">{count}</span></span>
+      <span className={`ag-group-chev ${open ? "is-open" : ""}`} aria-hidden="true">▾</span>
+    </button>
+  );
+}
+
 function Sidebar({ selected, onSelect, open }: { selected: string; onSelect: (s: string) => void; open: boolean }) {
+  // Accordion: every group starts open; what you collapse is remembered in this browser.
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(GROUPS_KEY) || "{}") as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  });
+  const isOpen = (label: string) => openMap[label] ?? true;
+  const toggleGroup = (label: string) =>
+    setOpenMap((m) => {
+      const next = { ...m, [label]: !(m[label] ?? true) };
+      try {
+        localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
   const groups = GROUPS.map(([label, domains]) => [label, TEAM.filter((a) => domains.includes(a.domain) && a.name !== NIA)] as const).filter(([, list]) => list.length);
   return (
     <nav className={`ag-sidebar ${open ? "is-open" : ""}`} aria-label="Experts">
       <div className="ag-brand">
         <div className="va-kicker">VARIA · expert team</div>
-        <strong>{TEAM.length} experts, one answer</strong>
+        <strong>{TEAM.length - PROJECT_TEAM.length} experts, one answer</strong>
         <span className="text-muted">Dr. Lee's team for VARIA, AIAA research, the cohort and the community around it.</span>
       </div>
       <button type="button" className={`ag-team-btn ${selected === TEAM_ID ? "is-active" : ""}`} onClick={() => onSelect(TEAM_ID)}>
@@ -84,8 +149,8 @@ function Sidebar({ selected, onSelect, open }: { selected: string; onSelect: (s:
       </button>
       {groups.map(([label, list]) => (
         <div key={label} className="ag-group">
-          <div className="ag-group-label">{label}</div>
-          {list.map((a) => (
+          <GroupHead label={label} count={list.length} open={isOpen(label)} onToggle={() => toggleGroup(label)} />
+          {isOpen(label) && list.map((a) => (
             <button key={a.name} type="button" className={`ag-agent ${selected === a.name ? "is-active" : ""}`} onClick={() => onSelect(a.name)} title={`${a.voice}\n\n${a.style}`}>
               <Avatar agent={a} />
               <span className="ag-who">
@@ -97,6 +162,7 @@ function Sidebar({ selected, onSelect, open }: { selected: string; onSelect: (s:
           ))}
         </div>
       ))}
+      <ProjectTeamGroup selected={selected} onSelect={onSelect} />
       <div className="ag-side-foot text-muted">
         Agents and skills live in <code>.claude/</code> of the{" "}
         <a href="https://github.com/fenago/varia" target="_blank" rel="noopener noreferrer">VARIA repository</a>; the same team runs in Claude Code.

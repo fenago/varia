@@ -15,6 +15,7 @@ description: "Chooses the fewest VARIA experts that cover a question, writes eac
    - **`varia-research-expert`** whenever the answer cites, depends on or could misstate the paper's findings.
    - **`dr-lee-twin`** when the answer must fit Dr. Lee's vision or will go out in his name; label it a simulation.
    - **`red-team-skeptic`** for public research claims, policies, student-data or vendor decisions, launches, anything costly or hard to undo.
+   - **Project-team perspective twins** (`pumariega-twin`, `delgado-twin`, `crowley-gonsoulin-twin`, `schuemann-twin`, `berbick-twin`, `mouli-twin`, `gardner-twin`, `gordon-twin`, `durand-twin`): off by default. Include them only when the user asks for project-team perspectives; label every view a simulation.
 
 ## Common routes
 

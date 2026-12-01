@@ -17,6 +17,7 @@ import { z } from "zod/v4";
 import { useSettings } from "@lib/store/settings";
 import { makeClient } from "@lib/llm/client";
 import { BY_NAME, NIA, NOT_ROUTABLE, SKEPTIC, TEAM } from "./team";
+import { twinsForRun, twinBrief } from "./projectTeam";
 
 type Tier = "opus" | "sonnet" | "haiku";
 type Effort = "low" | "medium" | "high";
@@ -209,7 +210,10 @@ export async function routeQuestion(question: string, signal?: AbortSignal): Pro
   const seen = new Set<string>();
   const experts = r.experts.filter((e) => BY_NAME[e.agent] && !seen.has(e.agent) && !!seen.add(e.agent)).slice(0, 5);
   if (!experts.length) throw new AgentError("Marisol didn't pick any experts. Try rephrasing.");
-  return { plan: r.plan, experts, red_team: r.red_team };
+  // Project-team twins the user switched on join after Marisol's picks.
+  const twins = twinsForRun().filter((t) => !seen.has(t));
+  const plan = twins.length ? `${r.plan} You also asked for the project team's perspective: ${twins.map((t) => BY_NAME[t]?.persona ?? t).join(", ")}.` : r.plan;
+  return { plan, experts: [...experts, ...twins.map((agent) => ({ agent, brief: twinBrief(agent) }))], red_team: r.red_team };
 }
 
 export const expertBrief = (question: string, brief: string) =>

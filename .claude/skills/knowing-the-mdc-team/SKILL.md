@@ -15,11 +15,14 @@ Sources, newest and most authoritative first: `src/shared/about.ts` (GRANT, ACKN
 | Antonio Delgado | Executive sponsor; Vice President of Innovation and Technology Partnerships | `people.md` |
 | Amy Crowley-Gonsoulin | Faculty lead; Director of Faculty Development | `people.md` |
 | Mariah Schuemann | Faculty lead; Instructional Designer | `people.md` |
-| Madeline Pumariega, Nadia Berbick | Listed as MDC participants; no role recorded | `about.ts` PEOPLE |
-| Dipika Mouli, Grace Gardner | External project team, Common Group | `about.ts` PEOPLE |
-| Elizabeth Gordon, Scott Durand | External project team, Axim Collaborative | `about.ts` PEOPLE |
+| Madeline Pumariega | MDC participant; President, Miami Dade College | `about.ts` PEOPLE, `people.md` |
+| Nadia Berbick | MDC participant; no role publicly verified (give no title) | `about.ts` PEOPLE, `people.md` |
+| Dipika Mouli | External project team; Senior Principal, Common Group | `about.ts` PEOPLE, `people.md` |
+| Grace Gardner | External project team, Common Group; role not publicly verified | `about.ts` PEOPLE, `people.md` |
+| Scott Durand | External project team; Vice President, Partnerships, Axim Collaborative | `about.ts` PEOPLE, `people.md` |
+| Elizabeth Gordon | External project team, Axim Collaborative; role not publicly verified | `about.ts` PEOPLE, `people.md` |
 
-Institutional support: the Office of Innovation and Technology Partnerships and CIOL. The repository does not expand CIOL; do not guess.
+Institutional support: the Office of Innovation and Technology Partnerships and CIOL, the **Center for Institutional and Organizational Learning** (MDC's employee and faculty development center; https://www.mdc.edu/ciol/, accessed 2026-12-01). Verified public roles and organization profiles are in `docs/team/people.md`.
 
 For anyone with no recorded role, give no title unless you have verified it on a public MDC or organization page (see `researching-the-web`) and cite the page and date.
 
@@ -51,4 +54,4 @@ MDC works with regional employers in healthcare, finance, logistics, technology,
 - That WGU, Harvard, MIT, Axim Collaborative or the cohort endorse, use or have adopted VARIA.
 - That MDC has officially adopted VARIA or issues VARIA credentials.
 - Any title, degree or responsibility not in the table above.
-- For role-play, use the stakeholder profiles in `people.md`, never real people (`simulating-stakeholders`).
+- For role-play, use the stakeholder profiles in `people.md`, never real people (`simulating-stakeholders`). The only exception is the opt-in project-team perspective twins (`*-twin` agents in the "Project team" domain), which are clearly labelled simulations built from public sources and used only when the user asks for them.

@@ -1,5 +1,6 @@
 /* type-scale: applied */
-import { Blueprint, Pill } from "@ui/components";
+import { Link } from "react-router-dom";
+import { Blueprint, Corners, Pill } from "@ui/components";
 import { GRANT_CONTEXT, OUTCOME_LENSES, outcomesProgress, type Outcome } from "@shared/outcomes";
 
 const TYPE_LABEL: Record<Outcome["type"], string> = {
@@ -87,6 +88,12 @@ export default function Outcomes() {
           {progress.reported === 0
             ? "Data collection has not started; every metric below is a committed slot waiting on pilot data."
             : ""}
+        </div>
+        <div className="va-btn-row" style={{ marginTop: 18 }}>
+          <Link to="/strategy" className="btn btn-primary blueprint" style={{ textDecoration: "none" }}>
+            <Corners />
+            See the strategy to achieve these outcomes →
+          </Link>
         </div>
       </Blueprint>
 

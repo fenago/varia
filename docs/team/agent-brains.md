@@ -37,5 +37,14 @@ Rule of thumb: use Opus where a wrong answer is expensive (synthesis, research c
 | `ux-accessibility-designer` | Simone | sonnet | Fast, specialist drafting and analysis |
 | `red-team-skeptic` | Clarence | opus | Judgment-heavy: synthesis, research claims, measurement, policy or risk |
 | `stakeholder-panel` | The Panel | sonnet | Fast, specialist drafting and analysis |
+| `pumariega-twin` | Madeline Pumariega (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `delgado-twin` | Antonio Delgado (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `crowley-gonsoulin-twin` | Amy Crowley-Gonsoulin (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `schuemann-twin` | Mariah Schuemann (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `berbick-twin` | Nadia Berbick (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `mouli-twin` | Dipika Mouli (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `gardner-twin` | Grace Gardner (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `gordon-twin` | Elizabeth Gordon (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
+| `durand-twin` | Scott Durand (simulated) | sonnet | Perspective twin (off by default): fast, clearly labelled simulation |
 
 Changing a model: edit the `model:` line in the agent file, update this table, run `python3 scripts/validate_team.py`.

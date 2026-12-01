@@ -18,6 +18,8 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
       { to: "/", label: "Home", end: true },
       { to: "/for", label: "Who it's for" },
       { to: "/start", label: "Getting started" },
+      { to: "/guides", label: "Guides" },
+      { to: "/value", label: "Value for college & employers" },
       { to: "/notes", label: "Design notes" },
       { to: "/research", label: "Research grounding" },
       { to: "/glossary", label: "Glossary" },
@@ -39,6 +41,7 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
       { to: "/console", label: "Compliance console" },
       { to: "/employer", label: "Employer validation" },
       { to: "/outcomes", label: "Grant outcomes" },
+      { to: "/strategy", label: "Strategy" },
     ],
   },
   {

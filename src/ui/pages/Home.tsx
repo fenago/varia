@@ -298,6 +298,11 @@ export default function Home() {
           <button type="button" className="btn btn-secondary" onClick={() => nav("/start")}>How to run it</button>
         </div>
       </Blueprint>
+
+      <p className="text-muted" style={{ margin: "-8px 0 0", fontSize: 15 }}>
+        Deciding whether to adopt it?{" "}
+        <Link to="/value" style={{ color: "var(--color-accent-700)" }}>The value for the college and for employers →</Link>
+      </p>
     </div>
   );
 }
