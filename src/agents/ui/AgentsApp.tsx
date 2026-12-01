@@ -77,7 +77,7 @@ function ProjectTeamGroup({ selected, onSelect }: { selected: string; onSelect: 
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         <span>
           <b>Include the project team</b>
-          <span className="text-muted"> · simulated perspectives of the MDC, Common Group and Axim team, built from public sources. Off by default.</span>
+          <span className="text-muted"> · simulated perspectives of the MDC, Common Group and Axim team, built from public sources.</span>
         </span>
       </label>
       {enabled && (

@@ -1,6 +1,6 @@
 /**
  * Project-team twins: simulated perspectives of the real VARIA project team (MDC, Common Group,
- * Axim Collaborative), built from public professional sources. Off by default. When switched on,
+ * Axim Collaborative), built from public professional sources. Shown by default; when switched on,
  * the people ticked here join Marisol's team runs after her own expert picks, and each can be
  * asked directly. Remembered in this browser.
  */
@@ -22,9 +22,9 @@ interface ProjectTeamState {
 function load(): { enabled: boolean; selected: string[] } {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "{}") as { enabled?: boolean; selected?: string[] };
-    return { enabled: !!v.enabled, selected: (v.selected || []).filter(isTwinOfTeam) };
+    return { enabled: v.enabled ?? true, selected: (v.selected || []).filter(isTwinOfTeam) };
   } catch {
-    return { enabled: false, selected: [] };
+    return { enabled: true, selected: [] };
   }
 }
 function save(s: { enabled: boolean; selected: string[] }) {
