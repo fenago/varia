@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_COLLEGE } from "./sample";
+import { looksLikeCourse } from "./coverage";
 import type { College, Findings, JobMatchState } from "./types";
 
 export const JOBS_STORE_KEY = "varia.jobs.v1";
@@ -19,14 +20,31 @@ export const EMPTY_JOB: JobMatchState = {
   draft: null,
 };
 
-/** v1 kept one college and one result; v2 keeps several. */
+/** v3: saved results lose programs listed as courses (e.g. "25073"), with their matches. */
+export function withoutPrograms(f: Findings): Findings {
+  const bad = f.courses.filter((c) => !looksLikeCourse(c.code));
+  if (!bad.length) return f;
+  const ids = new Set(bad.map((c) => c.id));
+  return {
+    ...f,
+    courses: f.courses.filter((c) => !ids.has(c.id)),
+    matches: f.matches.filter((m) => !ids.has(m.courseId)),
+    notCourses: [...(f.notCourses ?? []), ...bad.map((c) => [c.code, c.title].filter(Boolean).join(" "))],
+  };
+}
+
+/** v1 kept one college and one result; v2 keeps several; v3 drops programs listed as courses. */
 export function migrateJobs(old: unknown, version: number): JobMatchState {
   const o = (old ?? {}) as Record<string, unknown>;
-  if (version >= 2) return { ...EMPTY_JOB, ...(o as Partial<JobMatchState>) };
-  const college = (o.college as College | undefined) ?? { ...DEFAULT_COLLEGE };
-  const f = o.findings as Findings | null | undefined;
-  const { college: _c, ...rest } = o;
-  return { ...EMPTY_JOB, ...(rest as Partial<JobMatchState>), sourceKind: "job", colleges: [college], activeCollege: college.domain, findings: f ? [f] : [] };
+  let st: JobMatchState;
+  if (version >= 2) st = { ...EMPTY_JOB, ...(o as Partial<JobMatchState>) };
+  else {
+    const college = (o.college as College | undefined) ?? { ...DEFAULT_COLLEGE };
+    const f = o.findings as Findings | null | undefined;
+    const { college: _c, ...rest } = o;
+    st = { ...EMPTY_JOB, ...(rest as Partial<JobMatchState>), sourceKind: "job", colleges: [college], activeCollege: college.domain, findings: f ? [f] : [] };
+  }
+  return { ...st, findings: (st.findings ?? []).map(withoutPrograms) };
 }
 
 interface JobStore extends JobMatchState {
@@ -53,6 +71,6 @@ export const useJobs = create<JobStore>()(
       set: (patch) => set(patch),
       reset: () => set({ ...EMPTY_JOB, colleges: EMPTY_JOB.colleges.map((c) => ({ ...c })) }),
     }),
-    { name: JOBS_STORE_KEY, version: 2, migrate: migrateJobs as never, storage: safeStorage, partialize: ({ set: _s, reset: _r, ...rest }) => rest },
+    { name: JOBS_STORE_KEY, version: 3, migrate: migrateJobs as never, storage: safeStorage, partialize: ({ set: _s, reset: _r, ...rest }) => rest },
   ),
 );

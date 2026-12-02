@@ -164,6 +164,8 @@ How to work:
 - You have at most ${SEARCH_USES} searches, so group related skills into one search (e.g. "SQL database course" covers queries and joins).
 - Prefer the college's own catalog / course description / course competency pages. Use ${STATEWIDE_DOMAIN} to read the statewide description and competencies for a course number you found.
 - Open (fetch) a page when the search result alone doesn't show the course's learning outcomes or competencies. Only fetch URLs that appeared in search results.
+- Report only individual COURSES, each with a course code made of a letter prefix and a number (e.g. "MAC 1105", "CGS 1540C"). Programs, degrees, certificates and their codes (e.g. "25073", a CIP number, "A.S. in Data Analytics") are not courses: never list them.
+- A degree requirement (e.g. "Associate degree or equivalent") is met by a whole program, not by a course: leave it unmatched. A certification or license can match a course only when the course itself prepares for that exam.
 - Never invent a course, a course code, a title or a learning outcome. Only report what the pages show. If you couldn't find a course's learning outcomes, say "Outcomes not found" for that course.
 
 Finish with a findings report. For each course you found:
@@ -256,6 +258,8 @@ export async function findCourses(
   const skillList = skills.map((s) => `- ${s.name}: ${s.description}`).join("\n");
   const pageList = [...idx.pages.values()].map((p) => `- ${p.url}${p.title ? ` (${p.title})` : ""}`).join("\n");
   const structSystem = `You turn a curriculum researcher's findings into structured data. Use ONLY what the findings say.
+- Only individual courses with a letter-prefix-and-number code (e.g. "MAC 1105"). Never output a program, degree, certificate or an all-digit program code (e.g. "25073") as a course, and never match a skill to one.
+- A degree requirement is met by a program, not a course: leave it unmatched.
 - Include a course only if the findings name it with a URL from the list of pages that came back. Copy codes, titles and outcomes exactly; never invent or "fix" them.
 - If the findings say outcomes weren't found, set outcomesFound=false and outcomes=[].
 - A match is "strong" only when a listed outcome (or, without outcomes, the catalog description) clearly teaches the skill; otherwise "partial". Leave a skill unmatched rather than stretch.

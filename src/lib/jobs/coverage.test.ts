@@ -1,6 +1,7 @@
-import { acrossSentence, collegesCsv, gapsEverywhere, codeInText, indexSources, matrixCsv, normalizeUrl, sameCode, sanitizeFindings, skillCoverage, summarize, csvCell, type RawFindings } from "./coverage";
+import { acrossSentence, collegesCsv, gapsEverywhere, codeInText, indexSources, matrixCsv, normalizeUrl, sameCode, sanitizeFindings,
+  looksLikeCourse, skillCoverage, summarize, csvCell, type RawFindings } from "./coverage";
 import { normalizeDomain, researchTools } from "./tools";
-import { migrateJobs } from "./store";
+import { migrateJobs, withoutPrograms } from "./store";
 import type { Findings, JobSkill } from "./types";
 
 const college = { name: "Miami Dade College", domain: "mdc.edu" };
@@ -36,6 +37,8 @@ const raw: RawFindings = {
     { code: "CTS 2437", title: "SQL Fundamentals", description: "Relational databases.", outcomes: ["Write SELECT queries with JOIN"], outcomesFound: true, sourceUrls: ["https://flscns.fldoe.org/course/CTS2437/"], note: "" },
     { code: "CGS1100", title: "Microcomputer Applications", description: "", outcomes: ["ignored"], outcomesFound: false, sourceUrls: ["http://mdc.edu/catalog/cgs1100#top"], note: "" },
     { code: "XYZ 9999", title: "Invented Course", description: "", outcomes: ["Made up"], outcomesFound: true, sourceUrls: ["https://www.mdc.edu/not-in-results"], note: "" },
+    { code: "25073", title: "Data Analytics A.S.", description: "", outcomes: [], outcomesFound: false, sourceUrls: ["https://flscns.fldoe.org/course/CTS2437/"], note: "" },
+    { code: "", title: "Associate in Science in Data Analytics", description: "", outcomes: [], outcomesFound: false, sourceUrls: ["https://flscns.fldoe.org/course/CTS2437/"], note: "" },
     { code: "COP 9998", title: "No URL", description: "", outcomes: [], outcomesFound: false, sourceUrls: [], note: "" },
   ],
   matches: [
@@ -43,6 +46,7 @@ const raw: RawFindings = {
     { skill: "excel pivot tables", courseCode: "CGS 1100", level: "partial", evidence: "pivot tables", why: "" },
     { skill: "Excel pivot tables", courseCode: "CGS 1100", level: "strong", evidence: "Competency 3", why: "" },
     { skill: "Power BI dashboards", courseCode: "XYZ 9999", level: "strong", evidence: "Made up", why: "" },
+    { skill: "SQL queries", courseCode: "25073", level: "strong", evidence: "program", why: "" },
     { skill: "Unknown skill", courseCode: "CTS 2437", level: "strong", evidence: "", why: "" },
   ],
   notes: "Spanish was not found.",
@@ -69,6 +73,14 @@ describe("sanitizeFindings", () => {
   it("drops any course without a URL that came back from the search", () => {
     expect(f.courses.map((c) => c.code)).toEqual(["CTS 2437", "CGS1100"]);
     expect(f.dropped).toEqual(["XYZ 9999 Invented Course", "COP 9998 No URL"]);
+  });
+  it("leaves out programs and program codes: they are not courses", () => {
+    expect(f.notCourses).toEqual(["25073 Data Analytics A.S.", "Associate in Science in Data Analytics"]);
+    expect(f.matches.some((m) => m.evidence === "program")).toBe(false);
+  });
+  it("recognizes course codes by their letter prefix and number", () => {
+    for (const c of ["MAC 1105", "CGS1540C", "NUR 2420L", "cts-2437", "COP 1000"]) expect(looksLikeCourse(c)).toBe(true);
+    for (const c of ["25073", "1102000000", "", "A.S.", "AS 12"]) expect(looksLikeCourse(c)).toBe(false);
   });
   it("uses the URL as returned, not as Claude retyped it", () => {
     expect(f.courses[0].sources[0].url).toBe("https://flscns.fldoe.org/course/CTS2437");
@@ -205,5 +217,18 @@ describe("across colleges", () => {
     expect(v2.findings).toEqual([b]);
     expect(v2.sourceKind).toBe("job");
     expect((v2 as unknown as Record<string, unknown>).college).toBeUndefined();
+  });
+});
+
+describe("saved results from before the program filter", () => {
+  it("drop a program listed as a course, and its matches", () => {
+    const base = sanitizeFindings({ ...raw, courses: raw.courses.slice(0, 2) }, indexSources(research), skills, college);
+    const prog = { ...base.courses[0], id: "c9", code: "25073", title: "Data Analytics A.S." };
+    const f = { ...base, courses: [...base.courses, prog], matches: [...base.matches, { skillId: "s4", courseId: "c9", level: "partial" as const, evidence: "", why: "" }] };
+    const g = withoutPrograms(f);
+    expect(g.courses.map((c) => c.code)).toEqual(["CTS 2437", "CGS1100"]);
+    expect(g.matches.some((m) => m.courseId === "c9")).toBe(false);
+    expect(g.notCourses).toEqual(["25073 Data Analytics A.S."]);
+    expect(migrateJobs({ findings: [f] }, 2).findings[0].courses).toHaveLength(2);
   });
 });

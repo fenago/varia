@@ -110,6 +110,16 @@ export function sameCode(a: string, b: string): boolean {
   return !!squash(a) && squash(a) === squash(b);
 }
 
+/**
+ * A course code has a letter prefix and a number ("MAC 1105", "CGS1540C", "NUR 2420L").
+ * All-digit codes ("25073", "1102000000") are program or CIP codes, and an entry with no code
+ * (e.g. "A.S. in Data Analytics") is a program; neither is a course.
+ */
+export function looksLikeCourse(code: string): boolean {
+  const c = code.trim();
+  return /^[A-Za-z]{2,}/.test(c) && /\d{3,}/.test(c);
+}
+
 export function codeInText(code: string, text: string): boolean {
   const c = squash(code);
   return c.length >= 3 && squash(text).includes(c);
@@ -123,10 +133,15 @@ export function codeInText(code: string, text: string): boolean {
 export function sanitizeFindings(raw: RawFindings, idx: SourceIndex, skills: JobSkill[], college: College, now = new Date()): Findings {
   const courses: FoundCourse[] = [];
   const dropped: string[] = [];
+  const notCourses: string[] = [];
   for (const c of raw.courses) {
     const code = c.code.trim();
     const title = c.title.trim();
     if (!code && !title) continue;
+    if (!looksLikeCourse(code)) {
+      notCourses.push([code, title].filter(Boolean).join(" "));
+      continue;
+    }
     const sources = c.sourceUrls
       .map((u) => idx.pages.get(normalizeUrl(u)))
       .filter((p): p is { url: string; title: string } => !!p)
@@ -162,7 +177,7 @@ export function sanitizeFindings(raw: RawFindings, idx: SourceIndex, skills: Job
     }
     matches.push({ skillId: skill.id, courseId: course.id, level: m.level, evidence: m.evidence.trim(), why: m.why.trim() });
   }
-  return { courses, matches, searches: idx.searches, dropped, notes: raw.notes.trim(), searchedAt: now.toISOString(), college };
+  return { courses, matches, searches: idx.searches, dropped, notCourses, notes: raw.notes.trim(), searchedAt: now.toISOString(), college };
 }
 
 /* ---------- coverage ---------- */

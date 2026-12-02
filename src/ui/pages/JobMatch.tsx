@@ -881,7 +881,7 @@ function Results({
         </>
       )}
 
-      {(f.dropped.length > 0 || f.searches.length > 0) && (
+      {(f.dropped.length > 0 || (f.notCourses?.length ?? 0) > 0 || f.searches.length > 0) && (
         <details className="jm-how">
           <summary>How we searched</summary>
           {f.searches.length > 0 && (
@@ -896,6 +896,7 @@ function Results({
               Left out because no page from the search backed them up: {f.dropped.join("; ")}. We only show courses we can link to.
             </p>
           )}
+          {(f.notCourses?.length ?? 0) > 0 && <p>Left out because they are programs or degrees, not courses: {f.notCourses!.join("; ")}.</p>}
           <p className="jm-muted">Searched {new Date(f.searchedAt).toLocaleString("en-US")} on {f.college.domain} and flscns.fldoe.org.</p>
         </details>
       )}

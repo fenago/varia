@@ -57,6 +57,8 @@ export interface Findings {
   searches: string[];
   /** Courses Claude named that were dropped because no search result backed them */
   dropped: string[];
+  /** Programs, degrees or certificates the search named; left out because they aren't single courses (optional: older saved results lack it) */
+  notCourses?: string[];
   notes: string;
   searchedAt: string;
   college: College;
