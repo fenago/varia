@@ -1,0 +1,92 @@
+/* Match a job to courses (/jobs). Design-system tokens only; status colours via --color-pass/watch/fail. */
+.jm-page { max-width: 1080px; gap: 20px; }
+.jm-q { margin: 0; font-size: 26px; }
+.jm-lede { margin: 0; font-size: 16.5px; line-height: 1.55; max-width: 72ch; }
+.jm-label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.jm-textarea { width: 100%; min-height: 220px; resize: vertical; font-size: 15.5px; line-height: 1.5; }
+.jm-muted { color: color-mix(in srgb, var(--color-text) 60%, transparent); font-size: 14.5px; }
+.jm-error { margin: 0; color: var(--color-fail); background: var(--color-fail-bg); padding: 10px 12px; font-size: 15px; }
+.jm-warn { margin: 0; color: var(--color-watch); font-size: 14.5px; }
+.jm-college { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.jm-college .input { width: 100%; }
+
+.jm-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+.jm-steps li { display: flex; align-items: center; gap: 8px; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.jm-steps li.is-current { color: var(--color-text); font-weight: 600; }
+.jm-steps li.is-done { color: var(--color-accent-700); }
+.jm-step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1px solid currentColor; font-size: 13.5px; }
+.jm-steps li.is-current .jm-step-n { background: var(--color-accent-900); border-color: var(--color-accent-900); color: #fff; }
+
+.jm-working { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 16px; }
+.jm-spinner { width: 18px; height: 18px; border: 2px solid var(--color-accent-200); border-top-color: var(--color-accent-700); animation: jm-spin 0.9s linear infinite; flex: none; }
+@keyframes jm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .jm-spinner { animation: none; } }
+.jm-progress { padding: 18px 20px; }
+
+.jm-skills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jm-skill { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.jm-skill .input { width: 100%; }
+.jm-skill-row { display: flex; gap: 8px; align-items: center; }
+.jm-skill-name { font-weight: 600; }
+.jm-select { flex: 1; min-width: 0; }
+.jm-remove { flex: none; }
+.jm-quote { margin: 0; font-size: 13.5px; font-style: italic; color: color-mix(in srgb, var(--color-text) 60%, transparent); }
+
+.jm-summary { padding: 18px 22px; }
+.jm-sentence { margin: 6px 0 4px; font-size: 24px; line-height: 1.3; }
+.jm-gaps-line { margin: 4px 0 0; font-size: 16px; }
+.jm-h5 { margin: 6px 0 0; font-size: 20px; }
+
+.jm-mark { white-space: nowrap; font-size: 14px; font-weight: 600; }
+.jm-mark.is-strong { color: var(--color-pass); }
+.jm-mark.is-partial { color: var(--color-watch); }
+.jm-none { color: color-mix(in srgb, var(--color-text) 35%, transparent); }
+
+.jm-matrix { border-collapse: collapse; font-size: 14.5px; }
+.jm-matrix th, .jm-matrix td { border: 1px solid var(--color-divider); padding: 8px 10px; text-align: left; vertical-align: top; background: var(--color-card); }
+.jm-matrix thead th { font-family: var(--font-heading); font-size: 14px; letter-spacing: .02em; white-space: nowrap; }
+.jm-matrix tbody th { position: sticky; left: 0; z-index: 1; min-width: 180px; font-weight: 600; }
+.jm-matrix tr.is-gap th { box-shadow: inset 3px 0 0 var(--color-fail); }
+.jm-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.jm-cards > li { border: 1px solid var(--color-divider); background: var(--color-card); padding: 10px 12px; }
+.jm-cards > li + li { margin-top: 8px; }
+.jm-cards > li.is-gap { border-left: 3px solid var(--color-fail); }
+.jm-cards ul { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; }
+.jm-card-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+
+.jm-gapbox { padding: 16px 20px; }
+.jm-gaplist { margin: 8px 0 14px; padding-left: 20px; font-size: 15.5px; line-height: 1.55; }
+.jm-draft { padding: 18px 22px; }
+.jm-draft p { line-height: 1.55; }
+.jm-draft h6 { margin: 12px 0 4px; }
+.jm-outcomes { margin: 6px 0; padding-left: 22px; line-height: 1.5; font-size: 15px; }
+.jm-outcomes li + li { margin-top: 4px; }
+.jm-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+.jm-tag { font-size: 12.5px; padding: 1px 6px; border: 1px solid var(--color-accent-300); background: var(--color-accent-100); color: var(--color-accent-800); }
+
+.jm-courses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jm-course { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.jm-course-title { margin: 0; font-size: 17px; }
+.jm-desc { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.jm-course details summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+.jm-covers { list-style: none; margin: 0; padding: 0; font-size: 14.5px; display: grid; gap: 3px; }
+.jm-sources { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.jm-course p.jm-muted, .jm-course .jm-warn { margin: 0; }
+.jm-how { font-size: 14.5px; }
+.jm-how summary { cursor: pointer; font-weight: 600; }
+.jm-foot { border-top: 1px solid var(--color-divider); padding-top: 10px; }
+
+@media (max-width: 900px) {
+  .jm-skills, .jm-courses { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .jm-college { grid-template-columns: minmax(0, 1fr); }
+  .jm-matrix-wrap { display: none; }
+  .jm-cards { display: block; }
+  .jm-q { font-size: 22px; }
+  .jm-sentence { font-size: 20px; }
+}
+@media print {
+  .jm-matrix-wrap { display: block !important; }
+  .jm-cards { display: none !important; }
+}

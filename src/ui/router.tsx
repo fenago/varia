@@ -39,6 +39,8 @@ import CanvasBuilder from "./pages/CanvasBuilder";
 import Programs from "./pages/Programs";
 import ProjectBasedLearning from "./pages/ProjectBasedLearning";
 
+import JobMatch from "./pages/JobMatch";
+
 const ExamsApp = lazy(() => import("./pages/exams/ExamsApp"));
 
 export type PageKey =
@@ -76,7 +78,8 @@ export type PageKey =
   | "canvas"
   | "programs"
   | "agents"
-  | "pbl";
+  | "pbl"
+  | "jobs";
 
 /** Crumb + title per page, copied from the mockup's PAGES map. */
 export const PAGES: Record<PageKey, { crumb: string; title: string; path: string }> = {
@@ -113,6 +116,7 @@ export const PAGES: Record<PageKey, { crumb: string; title: string; path: string
   guides: { crumb: "Orientation", title: "Guides: experience it yourself", path: "/guides" },
   canvas: { crumb: "Canvas", title: "Build a Canvas assignment", path: "/canvas" },
   programs: { crumb: "Programs & departments", title: "Common assessments across sections", path: "/programs" },
+  jobs: { crumb: "Employers & programs", title: "Match a job to courses", path: "/jobs" },
   agents: { crumb: "Expert team", title: "Ask the VARIA expert team", path: "/agents" },
   pbl: { crumb: "Employers", title: "Project-based learning with employers", path: "/pbl" },
 };
@@ -158,6 +162,7 @@ export function App() {
           <Route path="/guides" element={<Guides />} />
           <Route path="/canvas" element={<CanvasBuilder />} />
           <Route path="/programs" element={<Programs />} />
+          <Route path="/jobs" element={<JobMatch />} />
           <Route path="/agents" element={<Agents />} />
           <Route path="/for" element={<For />} />
           <Route path="/for/:audience" element={<For />} />

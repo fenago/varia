@@ -32,7 +32,8 @@ hold the site's keys** (decided 2026-12-01: visitors must not have to paste keys
   `GITHUB_BRANCH`). They are read only in `netlify/edge-functions/` and never reach the browser,
   the bundle or `import.meta.env`.
 - **Endpoints:** `/api/status` (which keys exist), `/api/anthropic/v1/messages` (pass-through
-  proxy for the official SDK: model allowlist, `max_tokens` ≤ 32k, same-origin only, no tools),
+  proxy for the official SDK: model allowlist, `max_tokens` ≤ 32k, same-origin only; tools only as capped, domain-limited web search/fetch per
+  `netlify/shared/proxyRules.ts`, used by `/jobs`),
   `/api/knowledge` (Add knowledge → GitHub commit), `/api/speak` and `/api/transcribe` (Deepgram).
 - **Why Edge Functions:** a streamed Claude answer can run for minutes. Regular Netlify Functions
   stop at 60 s; Edge Functions only need to start the response within 40 s, and time spent
