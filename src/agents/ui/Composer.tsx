@@ -3,7 +3,11 @@ import { MicButton } from "./VoiceControls";
 import { reduceMotion } from "./fx";
 
 /** Starter questions: one click sends the full question. `label` is what the button shows. */
-export const STARTERS: { group: string; items: { label: string; q: string }[] }[] = [
+export interface StarterGroup {
+  group: string;
+  items: { label: string; q: string }[];
+}
+export const STARTERS: StarterGroup[] = [
   {
     group: "New to VARIA? Start here",
     items: [
@@ -25,10 +29,10 @@ export const STARTERS: { group: string; items: { label: string; q: string }[] }[
 export const EXAMPLES = STARTERS.flatMap((g) => g.items.map((i) => i.q));
 
 /** Starter questions as one-click buttons, in two groups. */
-export function Starters({ onAsk, disabled, className = "" }: { onAsk: (q: string) => void; disabled?: boolean; className?: string }) {
+export function Starters({ onAsk, disabled, className = "", groups = STARTERS }: { onAsk: (q: string) => void; disabled?: boolean; className?: string; groups?: StarterGroup[] }) {
   return (
     <div className={`ag-starters ${className}`}>
-      {STARTERS.map((g) => (
+      {groups.map((g) => (
         <div key={g.group} className="ag-starter-group">
           <div className="ag-starter-label">{g.group}</div>
           <div className="ag-starter-row">

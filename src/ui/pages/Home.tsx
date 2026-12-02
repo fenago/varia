@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Blueprint, BlueprintButton, Stamp, SkillTags, OutcomeStamps, WalkthroughButton, JourneyInfographic, BadgePreview, LinkedInCardMock, badgeOptionsFor } from "@ui/components";
 import { usePageTitle } from "@ui/shell/PageTitleContext";
+import { FrontDoor } from "@ui/components/FrontDoor";
 import { useWorkspace } from "@lib/store/workspace";
 import {
   activeRun,
@@ -117,8 +118,9 @@ export default function Home() {
 
   return (
     <div className="va-page" style={{ gap: 30, maxWidth: 1180 }}>
+      <FrontDoor />
       {/* 1. North Star */}
-      <Blueprint className="va-dark" style={{ padding: "30px 32px 28px" }} data-walk="promise">
+      <Blueprint id="employer-path" className="va-dark" style={{ padding: "30px 32px 28px" }} data-walk="promise">
         <div className="va-kicker">{NORTH_STAR.kicker}</div>
         <h2 style={{ margin: "8px 0 14px", color: "#fff", maxWidth: "24ch", fontSize: 40, lineHeight: 1.05 }}>{NORTH_STAR.varia}</h2>
         <p style={{ margin: "0 0 18px", fontSize: 18, lineHeight: 1.6, color: "#d5e0ea", maxWidth: "70ch", textWrap: "pretty" }}>{NORTH_STAR.sub}</p>

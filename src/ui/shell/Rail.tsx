@@ -16,6 +16,8 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
     heading: "Orientation",
     items: [
       { to: "/", label: "Home", end: true },
+      { to: "/exams", label: "★ Exam versions (instructors)" },
+      { to: "/programs", label: "Programs & departments" },
       { to: "/for", label: "Who it's for" },
       { to: "/start", label: "Getting started" },
       { to: "/guides", label: "Guides" },

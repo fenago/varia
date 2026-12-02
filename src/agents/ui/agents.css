@@ -429,3 +429,27 @@ body.ag-noscroll { overflow: hidden; }
 .ag-group-star .ag-group-toggle { color: #8a6416; font-weight: 700; }
 :root[data-theme="dark"] .ag-group-star .ag-group-toggle { color: #e2bd62; }
 .ag-avatar.c-yellow { background: #a87a1c; color: #fff; }
+
+/* ---------- "Ask the team" side panel (TeamDrawer) ---------- */
+.ag-drawer-fab {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60;
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px;
+  background: var(--color-accent); color: var(--color-on-accent, #fff); border: 0; cursor: pointer;
+  font: 600 15px/1 var(--font-heading, inherit); box-shadow: 0 6px 24px rgba(0,0,0,.18);
+}
+.ag-drawer-fab:hover { background: var(--color-accent-600); }
+.ag-drawer-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.18); display: flex; justify-content: flex-end; }
+.ag-drawer {
+  --ag-pass: var(--color-pass); --ag-watch: var(--color-watch); --ag-fail: var(--color-fail);
+  --ag-build: #3f7a80; --ag-reply: #4b4f7d; --ag-redteam: #6b2f24; --ag-synth: #2c455d;
+  width: min(760px, 100vw); height: 100%; background: var(--color-bg); border-left: 1px solid var(--color-divider);
+  display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(0,0,0,.18);
+}
+.ag-drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--color-divider); }
+.ag-drawer-head b { font-family: var(--font-heading); font-size: 18px; }
+.ag-drawer-sub { font-size: 13px; margin-top: 2px; }
+.ag-drawer-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ag-drawer .ag-live-grid { grid-template-columns: minmax(0, 1fr); }
+.ag-drawer .ag-live-grid > :last-child { max-height: 300px; }
+.ag-drawer-loading { padding: 24px; }
+@media (max-width: 600px) { .ag-drawer-fab span { display: none; } .ag-drawer-fab { padding: 14px; border-radius: 50%; } }

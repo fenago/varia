@@ -9,7 +9,7 @@ import { streamAgent, expertBrief, routeQuestion, reactTo, redTeamPrompt, synthe
 import { speakSummary, voiceFor, autoReadEnabled } from "../voice";
 import { Markdown, Avatar, ModelBadge, Shiny, CountUp, Decrypted, BlurText, SpotlightCard, BorderBeam, Ripple, Confetti, reduceMotion, type ConfettiHandle } from "./fx";
 import { NiaListen } from "./VoiceControls";
-import { Composer, Starters } from "./Composer";
+import { Composer, Starters, type StarterGroup } from "./Composer";
 
 type Phase = "routing" | "briefing" | "working" | "debate" | "replies" | "redteam" | "synthesis" | "done" | "error";
 type LinkStance = "brief" | "agree" | "challenge" | "question" | "build" | "reply" | "redteam" | "synth";
@@ -191,7 +191,13 @@ function Drawer({ run, agent, onClose }: { run: LiveRun; agent: string; onClose:
 
 const fatal = (err: unknown) => (err as Error)?.name === "AbortError" || ["no_key", "auth"].includes((err as AgentError)?.code ?? "");
 
-export default function LiveView({ runs, setRuns }: { runs: LiveRun[]; setRuns: (fn: (rs: LiveRun[]) => LiveRun[]) => void }) {
+/** Optional page context added to every question (the user's question is still what's shown). */
+export function withContext(question: string, context?: string): string {
+  const c = context?.trim();
+  return c ? `${question}\n\n<page_context>\nThe person is asking from this page of VARIA. Use it when relevant:\n${c}\n</page_context>` : question;
+}
+
+export default function LiveView({ runs, setRuns, context, starters, placeholder }: { runs: LiveRun[]; setRuns: (fn: (rs: LiveRun[]) => LiveRun[]) => void; context?: () => string; starters?: StarterGroup[]; placeholder?: string }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 520 });
   const [packets, setPackets] = useState<(QueuedEvent & { id: string })[]>([]);
@@ -288,11 +294,12 @@ export default function LiveView({ runs, setRuns }: { runs: LiveRun[]; setRuns: 
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  async function ask(question: string) {
+  async function ask(shown: string) {
+    const question = withContext(shown, context?.());
     const id = Date.now();
     queue.current = [];
     setSelected(null);
-    setRuns((rs) => [...rs, { id, question, phase: "routing", plan: "", order: [], nodes: { [NIA]: { status: "working" } }, links: [], feed: [], final: null, error: "", redTeam: false }]);
+    setRuns((rs) => [...rs, { id, question: shown, phase: "routing", plan: "", order: [], nodes: { [NIA]: { status: "working" } }, links: [], feed: [], final: null, error: "", redTeam: false }]);
     setBusy(true);
     abort.current = new AbortController();
     const signal = abort.current.signal;
@@ -577,8 +584,8 @@ export default function LiveView({ runs, setRuns }: { runs: LiveRun[]; setRuns: 
           </div>
         )}
       </div>
-      {!run && <Starters onAsk={(q) => !busy && ask(q)} disabled={busy} className="is-strip" />}
-      <Composer onSend={ask} busy={busy} onStop={() => abort.current?.abort()} persona={ORCH.persona} placeholder={`Ask ${ORCH.persona} and watch the team work…  (Enter to send, Shift+Enter for a new line)`} />
+      {!run && <Starters onAsk={(q) => !busy && ask(q)} disabled={busy} className="is-strip" groups={starters} />}
+      <Composer onSend={ask} busy={busy} onStop={() => abort.current?.abort()} persona={ORCH.persona} placeholder={placeholder ?? `Ask ${ORCH.persona} and watch the team work…  (Enter to send, Shift+Enter for a new line)`} />
     </>
   );
 }

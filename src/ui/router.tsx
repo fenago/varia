@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./shell/Layout";
 import { ReviewLayout } from "./shell/ReviewLayout";
@@ -35,6 +36,9 @@ import Strategy from "./pages/Strategy";
 import Value from "./pages/Value";
 import Guides from "./pages/Guides";
 import CanvasBuilder from "./pages/CanvasBuilder";
+import Programs from "./pages/Programs";
+
+const ExamsApp = lazy(() => import("./pages/exams/ExamsApp"));
 
 export type PageKey =
   | "home"
@@ -69,6 +73,7 @@ export type PageKey =
   | "value"
   | "guides"
   | "canvas"
+  | "programs"
   | "agents";
 
 /** Crumb + title per page, copied from the mockup's PAGES map. */
@@ -105,6 +110,7 @@ export const PAGES: Record<PageKey, { crumb: string; title: string; path: string
   value: { crumb: "Orientation", title: "The bridge between classroom and workplace", path: "/value" },
   guides: { crumb: "Orientation", title: "Guides: experience it yourself", path: "/guides" },
   canvas: { crumb: "Canvas", title: "Build a Canvas assignment", path: "/canvas" },
+  programs: { crumb: "Programs & departments", title: "Common assessments across sections", path: "/programs" },
   agents: { crumb: "Expert team", title: "Ask the VARIA expert team", path: "/agents" },
 };
 
@@ -121,6 +127,7 @@ export function App() {
   return (
     <PageTitleProvider>
       <Routes>
+        <Route path="/exams/*" element={<Suspense fallback={null}><ExamsApp /></Suspense>} />
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/start" element={<Start />} />
@@ -146,6 +153,7 @@ export function App() {
           <Route path="/value" element={<Value />} />
           <Route path="/guides" element={<Guides />} />
           <Route path="/canvas" element={<CanvasBuilder />} />
+          <Route path="/programs" element={<Programs />} />
           <Route path="/agents" element={<Agents />} />
           <Route path="/for" element={<For />} />
           <Route path="/for/:audience" element={<For />} />

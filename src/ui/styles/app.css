@@ -977,3 +977,23 @@ h2, h3 { text-wrap: balance; }
 .va-cb-details .ag-md h1, .va-cb-details .ag-md h2 { font-size: 17px; margin: 10px 0 4px; }
 .va-cb-details .ag-md h3, .va-cb-details .ag-md h4 { font-size: 15.5px; margin: 8px 0 4px; }
 .va-cb-msg h1, .va-cb-msg h2, .va-cb-msg h3 { font-size: 16px; margin: 6px 0 4px; }
+
+/* ── Front door: three paths ───────────────────────────────────────────── */
+.va-door { display: flex; flex-direction: column; gap: 12px; }
+.va-door-h { font-family: var(--font-heading); font-size: 26px; margin: 0; }
+.va-door-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.va-door-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1.5px solid var(--color-divider); background: var(--color-card, var(--color-bg)); color: var(--color-text); text-decoration: none; transition: border-color .15s, background .15s; }
+.va-door-card:hover, .va-door-card:focus-visible { border-color: var(--color-accent); background: var(--color-accent-100); }
+.va-door-card svg { color: var(--color-accent); }
+.va-door-card b { font-family: var(--font-heading); font-size: 20px; }
+.va-door-card span { font-size: 15px; line-height: 1.5; }
+.va-door-card.is-primary { border-color: var(--color-accent); }
+.va-door-go { margin-top: auto; color: var(--color-accent); font-weight: 600; }
+
+/* ── Programs page ─────────────────────────────────────────────────────── */
+.va-prog-cycle { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.va-prog-cycle li { display: flex; gap: 12px; padding: 14px; border: 1px solid var(--color-divider); background: var(--color-card, var(--color-bg)); }
+.va-prog-cycle p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; }
+.va-prog-n { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+.va-prog-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.va-prog-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
