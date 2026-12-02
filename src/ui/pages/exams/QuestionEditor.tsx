@@ -27,7 +27,7 @@ export function QuestionView({ q, showKey = true, compact = false }: { q: ExamQu
           {q.choices.map((c, i) => (
             <li key={i} className={showKey && c.correct ? "is-key" : ""}>
               <span className="ex-q-letter">{L[i]}</span> {c.text}
-              {showKey && c.correct && <span className="ex-sr"> (correct)</span>}
+              {showKey && c.correct && <span className="ex-q-tick" aria-label="correct answer"> ✓</span>}
             </li>
           ))}
         </ol>

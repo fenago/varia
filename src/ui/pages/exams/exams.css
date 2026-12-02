@@ -153,3 +153,4 @@
   .ex-nav > .btn { flex: 1; }
 }
 .ex-brand img { background: var(--color-rail); padding: 4px 6px; box-sizing: content-box; }
+.ex-q-tick { color: var(--color-pass); font-weight: 700; margin-left: 4px; }
