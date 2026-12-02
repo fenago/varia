@@ -143,6 +143,12 @@ describe("buildJudgePrompt", () => {
     expect(p.system).toMatch(/1 to 5/);
     expect(p.system).toMatch(/two sentences/i);
   });
+
+  it("scores drift relative to the original (metric definition v5)", () => {
+    const p = buildJudgePrompt(blueprint, "CANDIDATE TEXT");
+    expect(p.system).toMatch(/relative to the original, not against an ideal task/);
+    expect(p.system).toMatch(/A property the original also has is part of the construct, not drift/);
+  });
 });
 
 describe("buildExtractPrompt", () => {

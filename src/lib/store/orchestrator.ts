@@ -22,6 +22,7 @@ import type {
 import { aggregateJudge, applyFlags, computeReport, computeVariantMetrics, stepCount } from "@lib/metrics";
 import { checkConsistency, parseQuantities, sampleQuantities } from "@lib/quantities";
 import { DEFAULT_ADVANCED, type Quantity, type QuantityOutcome } from "@shared/types";
+import { SOLVABILITY_DIMENSION } from "@lib/llm/prompts/judge";
 import { nowIso, variantId, variantIndex } from "./ids";
 import { progressStart, progressUpdate } from "./progress";
 
@@ -130,6 +131,44 @@ export function chooseQuantityValues(
   } catch {
     return originals();
   }
+}
+
+/** Median of one dimension across a variant's judge samples; null when it was not scored. */
+export function judgedMedian(v: Pick<Variant, "metrics">, dimension: string): number | null {
+  const vals = (v.metrics.judgeSamples ?? []).map((s) => s.dimensionScores?.[dimension]).filter((x): x is number => typeof x === "number" && Number.isFinite(x)).sort((a, b) => a - b);
+  if (!vals.length) return null;
+  const m = Math.floor(vals.length / 2);
+  return vals.length % 2 ? vals[m] : (vals[m - 1] + vals[m]) / 2;
+}
+
+/** The judge said this version's figures do not pose the task well (median solvability ≤ 3): draw new ones. */
+export function needsNewFigures(v: Pick<Variant, "metrics">): boolean {
+  const s = judgedMedian(v, SOLVABILITY_DIMENSION);
+  return s != null && s <= 3;
+}
+
+/**
+ * What the judge found wrong with a version, for its regeneration: the
+ * dimensions it scored ≤ 3 (median) and its distinct "what drifted"
+ * rationales. Undefined when the version was never judged.
+ */
+export function judgeFeedbackNote(v: Pick<Variant, "metrics">, newFigures: boolean): string | undefined {
+  const samples = v.metrics.judgeSamples ?? [];
+  if (!samples.length) return undefined;
+  const dims = new Set<string>();
+  for (const s of samples) for (const k of Object.keys(s.dimensionScores ?? {})) dims.add(k);
+  const weak = [...dims]
+    .filter((d) => d !== SOLVABILITY_DIMENSION)
+    .map((d) => ({ d, m: judgedMedian(v, d) }))
+    .filter((x): x is { d: string; m: number } => x.m != null && x.m <= 3)
+    .sort((a, b) => a.m - b.m);
+  const reasons = [...new Set(samples.map((s) => (s.rationale ?? "").trim()).filter(Boolean))].slice(0, 3);
+  const parts = [`An independent reviewer judged your previous version of this task as not measuring the same competency as the original.`];
+  if (weak.length) parts.push(`Dimensions it scored low (1–5): ${weak.map((x) => `"${x.d}" ${x.m}`).join("; ")}.`);
+  if (reasons.length) parts.push(`Its reasons: ${reasons.map((r) => `"${r}"`).join(" ")}`);
+  if (newFigures) parts.push(`It also found the previous figures made the task unsolvable or weakened the intended finding; this version has new figures, so build the task around them.`);
+  parts.push(`Write a new version that keeps your assigned surface but fixes exactly these points, so a good answer needs the same reasoning as the original. Do not change what the original asks for.`);
+  return parts.join(" ");
 }
 
 function emptyUsage(): UsageTotals {
@@ -279,9 +318,17 @@ export async function runGeneration(args: RunGenerationArgs): Promise<Run> {
         // Usage for this variant's generation calls; merged into the variant record below.
         const vUsage: UsageTotals = existing?.usage ? { ...existing.usage } : emptyUsage();
         let vCalls = 0;
-        // Controlled figures: a regeneration keeps the numbers the student already had.
+        // Controlled figures: a regeneration keeps the numbers the student already had,
+        // unless the judge found them unsolvable; then the student gets a fresh draw.
         const otherValues = r.variants.filter((v) => v.id !== id && v.quantities?.values).map((v) => v.quantities!.values);
-        const quantityValues = existing?.quantities?.values ?? chooseQuantityValues(qPlan, r.id, i, otherValues);
+        const isFix = !!onlyVariantIds?.length && !!existing?.text;
+        const redraw = isFix && !!existing?.quantities?.values && needsNewFigures(existing!);
+        const quantityValues = redraw
+          ? chooseQuantityValues(qPlan, `${r.id}:g${(existing?.generation ?? 0) + 1}`, i, [...otherValues, existing!.quantities!.values])
+          : (existing?.quantities?.values ?? chooseQuantityValues(qPlan, r.id, i, otherValues));
+        // A fix round tells the generator what the judge found, not just "try again".
+        const feedback = isFix ? judgeFeedbackNote(existing!, redraw) : undefined;
+        if (redraw) r.progress = progressUpdate(r.progress, { current: `${id} · new figures (the old ones did not pose the task)` });
         try {
           const onUsage = (u: UsageTotals) => {
             vCalls += u.calls;
@@ -309,7 +356,7 @@ export async function runGeneration(args: RunGenerationArgs): Promise<Run> {
               ...(quantityValues ? { quantityValues } : {}),
               ...(retryNote ? { retryNote } : {}),
             });
-          let out = await generate();
+          let out = await generate(feedback);
           // Consistency: every controlled figure must appear in the text and the model answer.
           // One retry that names what was left out; after that the version is kept and flagged.
           let outcome: QuantityOutcome | undefined;
@@ -320,7 +367,7 @@ export async function runGeneration(args: RunGenerationArgs): Promise<Run> {
               r.progress = progressUpdate(r.progress, { current: `${id} · rewriting: ${missingLabels.length} figure${missingLabels.length === 1 ? "" : "s"} missing` });
               emit();
               const retry = await generate(
-                `It did not use these required figures in both the text and the adapted solution: ${missingLabels.join("; ")}. Write each listed figure exactly as given, at least once in the text and once in the adapted solution.`,
+                `${feedback ? feedback + " Also: it" : "It"} did not use these required figures in both the text and the adapted solution: ${missingLabels.join("; ")}. Write each listed figure exactly as given, at least once in the text and once in the adapted solution.`,
               );
               const retryOutcome = checkConsistency(qPlan.quantities, quantityValues, [retry.text, retry.adaptedSolution]);
               if (retryOutcome.consistent || retryOutcome.missing.length <= outcome.missing.length) {

@@ -2,7 +2,7 @@
  * TF-IDF n-gram cosine (P1). Stop words removed, then unigrams + bigrams,
  * raw term frequency, idf = ln((N+1)/df) (metric v4, set-wide terms floored), L2-normalised. Paper §4.5
  * used TF-IDF n-gram cosine as the local proxy for the embedding cosine; no
- * embedding model in the browser. Metric definition v4 (see METRICS_VERSION).
+ * embedding model in the browser. Metric definition v4+ (see METRICS_VERSION).
  */
 import { tokenize } from "./ngram";
 

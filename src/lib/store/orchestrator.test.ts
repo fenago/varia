@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Run } from "@shared/types";
 import { DEFAULT_THRESHOLDS } from "@shared/thresholds";
 import { createDemoProvider } from "./demoProvider";
-import { buildAssignments, runCompletion, runGeneration } from "./orchestrator";
+import { buildAssignments, judgeFeedbackNote, needsNewFigures, runCompletion, runGeneration } from "./orchestrator";
+import { SOLVABILITY_DIMENSION } from "@lib/llm/prompts/judge";
 import { lendingBlueprint } from "./testWorkspace";
 import { getFixture } from "./fixtures";
 
@@ -145,5 +146,32 @@ describe("orchestrator", () => {
     expect(a).toHaveLength(12);
     expect(new Set(a.map((x) => JSON.stringify(x))).size).toBe(12);
     expect(a[0].readingLevel).toBeUndefined();
+  });
+});
+
+describe("fix round: judge feedback and new figures", () => {
+  const judged = (scores: Record<string, number>[], rationales: string[]) => ({
+    metrics: { judgeSamples: scores.map((dimensionScores, i) => ({ dimensionScores, rationale: rationales[i] ?? "" })) } as any,
+  });
+
+  it("asks for new figures only when the judge's median solvability is 3 or lower", () => {
+    expect(needsNewFigures(judged([{ [SOLVABILITY_DIMENSION]: 1 }, { [SOLVABILITY_DIMENSION]: 2 }, { [SOLVABILITY_DIMENSION]: 5 }], []))).toBe(true);
+    expect(needsNewFigures(judged([{ [SOLVABILITY_DIMENSION]: 4 }, { [SOLVABILITY_DIMENSION]: 5 }, { [SOLVABILITY_DIMENSION]: 2 }], []))).toBe(false);
+    expect(needsNewFigures(judged([{ A: 2 }], []))).toBe(false); // no figures were judged
+  });
+
+  it("names the weak dimensions and the judge's reasons, without the solvability score", () => {
+    const v = judged(
+      [{ Diagnose: 2, Recommend: 5, [SOLVABILITY_DIMENSION]: 2 }, { Diagnose: 3, Recommend: 4, [SOLVABILITY_DIMENSION]: 2 }, { Diagnose: 2, Recommend: 5, [SOLVABILITY_DIMENSION]: 3 }],
+      ["Keeps the deliverable. Drops the diagnosis step.", "Keeps the deliverable. Drops the diagnosis step.", "Totals contradict."],
+    );
+    const note = judgeFeedbackNote(v, true)!;
+    expect(note).toContain('"Diagnose" 2');
+    expect(note).not.toContain("Recommend");
+    expect(note).not.toContain(SOLVABILITY_DIMENSION);
+    expect(note.match(/Drops the diagnosis step/g)).toHaveLength(1);
+    expect(note).toContain("Totals contradict.");
+    expect(note).toMatch(/new figures/);
+    expect(judgeFeedbackNote({ metrics: { judgeSamples: [] } as any }, false)).toBeUndefined();
   });
 });

@@ -12,11 +12,12 @@ export const DEFAULT_THRESHOLDS: ThresholdSet = {
   p3: "advisory",
   p4FleschSigma: 8.0,
   allowOverThresholdRelease: true,
-  metricsVersion: 4,
+  metricsVersion: 5,
 };
 
 /** Human label for a metric definition version (wave 6c). */
 export function metricsVersionLabel(v: number | undefined): string {
+  if (v === 5) return "metric definition v5 (v4, and the P2 judge counts only what a version changes from the original as drift)";
   if (v === 4) return "metric definition v4 (stop words removed; shared lines stripped; terms every version shares are floored in TF-IDF so the construct's own vocabulary barely counts)";
   if (v === 3) return "metric definition v3 (stop words removed; lines shared by most versions stripped before P1)";
   if (v === 2) return "metric definition v2 (stop words removed)";
