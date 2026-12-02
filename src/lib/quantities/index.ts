@@ -1,5 +1,5 @@
 export { parseQuantities } from "./parse";
-export { sampleQuantities } from "./sample";
+export { sampleQuantities, parseRelations } from "./sample";
 export type { SampleOptions } from "./sample";
 export { evaluateFormula, formulaIdentifiers } from "./formula";
 export { formatQuantity, decimalsOf } from "./format";

@@ -8,6 +8,7 @@ import {
   formatQuantity,
   numericComplexity,
   parseQuantities,
+  parseRelations,
   quantitiesSummary,
   sampleQuantities,
 } from "./index";
@@ -118,6 +119,68 @@ describe("sampleQuantities", () => {
       { id: "b", key: "b", label: "b", value: 1, kind: "other", policy: "derived", formula: "a + 1" },
     ];
     expect(() => sampleQuantities(cyc, { seed: "s" })).toThrow(/Circular/);
+  });
+});
+
+describe("relations across figures (constraints the finding depends on)", () => {
+  // The Data Analytics guide's figures as Opus 5.5 extracted them (2026-12-01): ranges wide
+  // enough that, unchecked, the prior quarter can come out smaller than the current one.
+  const readmission = (constraints: { prior?: string; hospital?: string }): Quantity[] => [
+    { id: "1", key: "prior_rate", label: "Prior rate", value: 18.2, unit: "%", kind: "rate", policy: "vary", range: { min: 13.7, max: 22.8, step: 0.1, decimals: 1 } },
+    { id: "2", key: "current_rate", label: "Current rate", value: 11.4, unit: "%", kind: "rate", policy: "vary", range: { min: 8.6, max: 14.3, step: 0.1, decimals: 1 } },
+    { id: "3", key: "hospital_rate", label: "Hospital rate", value: 14, unit: "%", kind: "rate", policy: "vary", range: { min: 11, max: 18, step: 1, decimals: 0 }, ...(constraints.hospital ? { constraint: constraints.hospital } : {}) },
+    { id: "4", key: "current_discharges", label: "Current discharges", value: 2140, kind: "count", policy: "vary", range: { min: 1605, max: 2675, step: 1, decimals: 0 } },
+    { id: "5", key: "prior_discharges", label: "Prior discharges", value: 2610, kind: "count", policy: "vary", range: { min: 1957, max: 3263, step: 1, decimals: 0 }, ...(constraints.prior ? { constraint: constraints.prior } : {}) },
+  ];
+  const originals = Object.fromEntries(readmission({}).map((q) => [q.key, q.value]));
+  const draws = (qs: Quantity[]) => Array.from({ length: 60 }, (_, i) => sampleQuantities(qs, { seed: `run-exp:${i}` }));
+
+  it("reads checkable relations before the semicolon and ignores prose", () => {
+    expect(parseRelations("prior_discharges > current_discharges; the denominator shrinks", originals)).toEqual([
+      { lhs: "prior_discharges", op: ">", rhs: "current_discharges" },
+    ]);
+    expect(parseRelations("hospital_rate > current_rate and hospital_rate < prior_rate; stands out", originals)).toHaveLength(2);
+    expect(parseRelations("prior_rate ≥ hospital_rate + 1", originals)).toEqual([{ lhs: "prior_rate", op: ">=", rhs: "hospital_rate + 1" }]);
+    expect(parseRelations("must exceed current_discharges so the denominator shrinks", originals)).toEqual([]);
+    expect(parseRelations("> current_discharges", originals)).toEqual([]); // single-figure form: handled per figure
+    expect(parseRelations("unknown_key > 3; reason", originals)).toEqual([]);
+    // Mis-stated: false for the original numbers, so it is not enforced.
+    expect(parseRelations("prior_discharges < current_discharges", originals)).toEqual([]);
+  });
+
+  it("prose-only constraints are not enforced (the failure seen in live runs)", () => {
+    const sets = draws(readmission({ prior: "must exceed current_discharges so the denominator shrinks" }));
+    expect(sets.some((v) => v.prior_discharges <= v.current_discharges)).toBe(true);
+  });
+
+  it("every drawn set satisfies the relations, deterministically", () => {
+    const qs = readmission({
+      prior: "prior_discharges > current_discharges; the denominator shrinks",
+      hospital: "hospital_rate > current_rate and hospital_rate < prior_rate; the drop stands out",
+    });
+    const sets = draws(qs);
+    for (const v of sets) {
+      expect(v.prior_discharges).toBeGreaterThan(v.current_discharges);
+      expect(v.hospital_rate).toBeGreaterThan(v.current_rate);
+      expect(v.hospital_rate).toBeLessThan(v.prior_rate);
+    }
+    expect(draws(qs)).toEqual(sets);
+    expect(new Set(sets.map((v) => v.prior_discharges)).size).toBeGreaterThan(30);
+  });
+
+  it("supports whole-number relations through round()", () => {
+    const qs: Quantity[] = [
+      { id: "1", key: "total", label: "Containers", value: 60, kind: "count", policy: "keep" },
+      { id: "2", key: "batch", label: "Truck capacity", value: 5, kind: "count", policy: "vary", range: { min: 3, max: 9, step: 1, decimals: 0 }, constraint: "round(total / batch) == total / batch; the optimum stays whole" },
+    ];
+    for (let i = 0; i < 30; i++) expect(60 % sampleQuantities(qs, { seed: `s:${i}` }).batch).toBe(0);
+  });
+
+  it("throws when no draw can satisfy them, so the caller keeps the original figures", () => {
+    const qs: Quantity[] = [
+      { id: "1", key: "a", label: "a", value: 5, kind: "count", policy: "vary", range: { min: 1, max: 3, step: 1, decimals: 0 }, constraint: "a > 4; never true in range" },
+    ];
+    expect(() => sampleQuantities(qs, { seed: "x" })).toThrow(/Could not draw figures/);
   });
 });
 

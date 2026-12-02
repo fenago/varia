@@ -60,7 +60,7 @@ export const QuantityDraftSchema = z.object({
   suggestedPolicy: z.enum(["keep", "vary", "derived"]).describe("keep = must stay as written; vary = a version may have its own value; derived = computed from other keys by formula"),
   formula: z.string().nullable().describe("For derived only: arithmetic over other keys, e.g. north_rate - south_rate; else null"),
   context: z.string().nullable().describe("The phrase in the task where the number appears"),
-  constraint: z.string().nullable().describe("What the intended finding needs from this number, e.g. must stay below the 0.80 fairness threshold; else null"),
+  constraint: z.string().nullable().describe("Checkable relation, then ; and the reason, e.g. 'approval_rate < 0.80; the gap must remain a finding'; else null"),
 });
 export type QuantityDraftWire = z.infer<typeof QuantityDraftSchema>;
 

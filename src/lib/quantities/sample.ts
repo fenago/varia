@@ -57,8 +57,55 @@ function parseConstraint(c: string): Comparison | null {
 }
 
 function satisfies(value: number, cmp: Comparison, values: Record<string, number>): boolean {
-  const rhs = evaluateFormula(cmp.rhs, values);
-  switch (cmp.op) {
+  return compare(value, cmp.op, evaluateFormula(cmp.rhs, values));
+}
+
+/**
+ * A relation between figures, e.g. "prior_discharges > current_discharges" or
+ * "round(min_containers / large_capacity) == min_containers / large_capacity".
+ * Checked on the whole drawn set, so either side may name any key.
+ */
+export interface Relation {
+  lhs: string;
+  op: Comparison["op"];
+  rhs: string;
+}
+
+/** Most relations a whole set is redrawn for before giving up (the caller then keeps the originals). */
+export const MAX_SET_DRAWS = 200;
+
+/**
+ * The machine-checkable relations in a constraint written as
+ * "<expr> <op> <expr> [and <expr> <op> <expr>]; why it matters". Only the text
+ * before the first ";" is read. A clause counts only when both sides evaluate
+ * over the original figures and the relation holds for them, so prose ("must
+ * stay below the threshold") and mis-stated relations are ignored, as before.
+ * The single-figure form ("> metro") is handled per figure by parseConstraint.
+ */
+export function parseRelations(constraint: string, originals: Record<string, number>): Relation[] {
+  if (parseConstraint(constraint)) return [];
+  const head = constraint.split(";")[0].replace(/≥/g, ">=").replace(/≤/g, "<=");
+  const out: Relation[] = [];
+  for (const clause of head.split(/\s+and\s+|&&/i)) {
+    const m = /^\s*([^<>=!]+?)\s*(>=|<=|!=|==|>|<|=)\s*([^<>=!]+?)\s*$/.exec(clause);
+    if (!m) continue;
+    const rel: Relation = { lhs: m[1], op: (m[2] === "=" ? "==" : m[2]) as Comparison["op"], rhs: m[3] };
+    try {
+      if (relationHolds(rel, originals)) out.push(rel);
+    } catch {
+      /* not an expression over known figures: prose */
+    }
+  }
+  return out;
+}
+
+/** Throws when a side does not evaluate (unknown identifier, bad syntax). */
+function relationHolds(rel: Relation, values: Record<string, number>): boolean {
+  return compare(evaluateFormula(rel.lhs, values), rel.op, evaluateFormula(rel.rhs, values));
+}
+
+function compare(value: number, op: Comparison["op"], rhs: number): boolean {
+  switch (op) {
     case ">":
       return value > rhs;
     case ">=":
@@ -116,7 +163,9 @@ export interface SampleOptions {
 /**
  * Draw one concrete set of values for a blueprint's quantities.
  * keep → source value; vary → uniform within range honouring step/decimals; derived → formula over the others.
- * Constraints are simple comparisons ("> 0.85", ">= south_rate") enforced by rejection sampling.
+ * Constraints are enforced by rejection sampling: a comparison about the figure itself
+ * ("> 0.85", ">= south_rate") per figure, and relations across figures
+ * ("prior > current; reason", see parseRelations) on the whole set.
  */
 export function sampleQuantities(quantities: Quantity[], opts: SampleOptions): Record<string, number> {
   const ordered = order(quantities);
@@ -152,12 +201,31 @@ export function sampleQuantities(quantities: Quantity[], opts: SampleOptions): R
     return values;
   };
 
-  let values = drawSet();
+  // Relations across figures ("prior > current"): redraw the whole set until every one holds.
+  const originals = Object.fromEntries(quantities.map((q) => [q.key, q.value]));
+  const relations = quantities.flatMap((q) => (q.constraint ? parseRelations(q.constraint, originals) : []));
+  const holdsAll = (values: Record<string, number>) =>
+    relations.every((rel) => {
+      try {
+        return relationHolds(rel, values);
+      } catch {
+        return false;
+      }
+    });
+  const drawValid = (): Record<string, number> => {
+    for (let i = 0; i < MAX_SET_DRAWS; i++) {
+      const values = drawSet();
+      if (holdsAll(values)) return values;
+    }
+    throw new Error(`Could not draw figures that satisfy: ${relations.map((r) => `${r.lhs} ${r.op} ${r.rhs}`).join("; ")}`);
+  };
+
+  let values = drawValid();
   if (opts.distinctFrom?.length && variedKeys.length) {
     const same = (a: Record<string, number>, b: Record<string, number>) => variedKeys.every((k) => a[k] === b[k]);
     let attempts = 0;
     while (opts.distinctFrom.some((prev) => same(values, prev)) && attempts < 20) {
-      values = drawSet();
+      values = drawValid();
       attempts++;
     }
   }

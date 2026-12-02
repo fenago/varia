@@ -3,7 +3,8 @@ import type { Blueprint, GenerateVariantInput, Strategy } from "@shared/types";
 import { COST_MODEL, DEFAULT_THRESHOLDS } from "@shared/thresholds";
 import { buildGenerationPrompt } from "./strategies";
 import { buildJudgePrompt } from "./judge";
-import { buildExtractPrompt } from "./extract";
+import { buildExtractPrompt, EXTRACT_SYSTEM } from "./extract";
+import { parseRelations } from "@lib/quantities";
 import { buildFewShotAnchorsPrompt } from "./anchors";
 
 import { estimateRunCost } from "../cost";
@@ -156,6 +157,16 @@ describe("buildExtractPrompt", () => {
     expect(p.system).toMatch(/Given X, produce Y/);
     expect(p.system).toMatch(/readingLevel, stepCount — locked = true/);
     expect(p.system).toMatch(/held constant/);
+  });
+
+  it("asks for figure constraints as relations the sampler can check", () => {
+    expect(EXTRACT_SYSTEM).toMatch(/Write it as a relation the app can check, then a semicolon and the reason/);
+    // Every example relation in the prompt is one parseRelations accepts.
+    const originals = { approval_rate: 0.7, prior_discharges: 2610, current_discharges: 2140, hospital_rate: 14, current_rate: 11.4, total: 60, batch: 5 };
+    for (const ex of ["approval_rate < 0.80; the gap must remain a finding", "prior_discharges > current_discharges and hospital_rate > current_rate; the denominator shrinks and the drop stands out", "round(total / batch) == total / batch; the optimum stays whole"]) {
+      expect(EXTRACT_SYSTEM).toContain(ex);
+      expect(parseRelations(ex, originals).length).toBeGreaterThan(0);
+    }
   });
 });
 
