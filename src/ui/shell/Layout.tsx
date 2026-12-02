@@ -7,6 +7,8 @@ import { Menu } from "lucide-react";
 import { Rail } from "./Rail";
 import { Walkthrough } from "@ui/components/Walkthrough";
 import { Header } from "./Header";
+import { TeamDrawer } from "../../agents/ui/TeamDrawer";
+import { PAGES, pageKeyForPath } from "../router";
 
 const IN_FLIGHT = new Set(["queued", "generating", "judging", "scoring"]);
 
@@ -106,6 +108,16 @@ export function Layout() {
           <Outlet />
           <Walkthrough />
         </div>
+        {pathname !== "/agents" && pathname !== "/programs" && (
+          <TeamDrawer
+            storeKey={pageKeyForPath(pathname)}
+            context={() => {
+              const p = PAGES[pageKeyForPath(pathname)];
+              const main = document.querySelector(".va-content")?.textContent?.replace(/\s+/g, " ").trim().slice(0, 2500) ?? "";
+              return `Page: "${p.title}" (${p.crumb}, ${pathname}).\nWhat the page shows (excerpt): ${main}`;
+            }}
+          />
+        )}
         <footer className="va-foot va-no-print">
           <Link to="/outcomes">Grant outcomes report — the numbers this pilot reports on →</Link>
           <span className="va-foot-sep" aria-hidden="true"> · </span>
