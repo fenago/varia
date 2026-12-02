@@ -1,4 +1,4 @@
-// QA for "Match a job to courses" (/jobs) with every /api/* call mocked (no key, no cost):
+// QA for "Skills to courses" (/jobs) with every /api/* call mocked (no key, no cost):
 // sample job → skills (edit one) → web-search research (with a pause_turn resume) → structured
 // findings → matrix + gaps → draft a course → CSV + Word downloads → refresh keeps the work → phone view.
 //   npx vite --port 5199 &  then  node scripts/qa-jobs.mjs [baseUrl] [outDir]
@@ -93,7 +93,7 @@ await page.route("**/api/anthropic/**", async (r) => {
     const assistantTurns = body.messages.filter((m) => m.role === "assistant").length;
     out = assistantTurns === 0 ? blocks(body.model, research1, "pause_turn") : blocks(body.model, research2, "end_turn");
     await new Promise((res) => setTimeout(res, 400));
-  } else if (sys.includes("read job postings")) out = textStream(body.model, JSON.stringify(SKILLS));
+  } else if (sys.includes("read job postings") || sys.includes("read a test") || sys.includes("read a problem")) out = textStream(body.model, JSON.stringify(SKILLS));
   else if (sys.includes("structured data")) out = textStream(body.model, JSON.stringify(STRUCT));
   else if (sys.includes("instructional designer")) out = textStream(body.model, JSON.stringify(DRAFT));
   else return r.fulfill({ status: 400, body: "unexpected call" });
@@ -103,8 +103,8 @@ await page.route("**/api/anthropic/**", async (r) => {
 await page.goto(`${BASE}/jobs`, { waitUntil: "networkidle" });
 await page.evaluate(() => localStorage.removeItem("varia.jobs.v1"));
 await page.reload({ waitUntil: "networkidle" });
-ok(await page.getByRole("heading", { name: "Paste or upload the job description" }).isVisible(), "step 1 heading");
-ok((await page.locator("#jm-domain").inputValue()) === "mdc.edu", "default domain");
+ok(await page.getByRole("heading", { name: "What are you starting from?" }).isVisible(), "step 1 heading");
+ok(await page.getByRole("radio", { name: "A job description" }).isChecked(), "job is the default source");
 await page.getByRole("button", { name: "Try a sample job" }).click();
 ok((await page.locator("#jm-text").inputValue()).includes("fictional"), "sample job loaded");
 await page.screenshot({ path: `${OUT}/1-job.png`, fullPage: true });
@@ -143,7 +143,7 @@ await page.getByRole("button", { name: "Define a course for the gaps" }).click()
 await page.getByText("Data Dashboards for Operations").waitFor({ timeout: 15000 });
 ok(await page.getByText("Proposal · not an approved module").isVisible(), "draft marked as proposal");
 
-const [csvDl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download matrix (CSV)" }).click()]);
+const [csvDl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download table (CSV)" }).click()]);
 const csvPath = `${OUT}/${csvDl.suggestedFilename()}`;
 await csvDl.saveAs(csvPath);
 const csv = readFileSync(csvPath, "utf8");
@@ -152,7 +152,7 @@ const [docDl] = await Promise.all([page.waitForEvent("download"), page.getByRole
 const docPath = `${OUT}/${docDl.suggestedFilename()}`;
 await docDl.saveAs(docPath);
 const docXml = strFromU8(unzipSync(new Uint8Array(readFileSync(docPath)))["word/document.xml"]);
-ok(docXml.includes("PROPOSAL: Data Dashboards for Operations") && docXml.includes("Coverage matrix") && docXml.includes("SQL Fundamentals"), "docx content");
+ok(docXml.includes("PROPOSAL: Data Dashboards for Operations") && docXml.includes("Miami Dade College") && docXml.includes("SQL Fundamentals"), "docx content");
 
 await page.reload({ waitUntil: "networkidle" });
 ok((await page.locator(".jm-sentence").innerText()) === sentence, "refresh keeps results");
@@ -164,6 +164,41 @@ ok(!(await page.locator(".jm-matrix-wrap").isVisible()) && (await page.locator("
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(overflow <= 1, `no horizontal scroll on phone (${overflow}px)`);
 await page.screenshot({ path: `${OUT}/5-phone.png`, fullPage: true });
+
+// A test as the source, searched at two colleges.
+await page.setViewportSize({ width: 1440, height: 1000 });
+await page.evaluate(() => localStorage.removeItem("varia.jobs.v1"));
+await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("radio", { name: "A test or exam" }).check();
+await page.getByRole("button", { name: "Try a sample test" }).click();
+ok((await page.locator("#jm-text").inputValue()).length > 200, "sample test loaded");
+await page.getByRole("button", { name: "Find the skills" }).click();
+await page.getByRole("heading", { name: "Are these the skills the test assesses?" }).waitFor({ timeout: 15000 });
+ok(calls.some((c) => JSON.stringify(c.system ?? "").includes("read a test")), "test prompt used");
+ok((await page.locator("select[aria-label='Assessed directly or supporting']").count()) === 4, "test wording for required");
+await page.getByRole("button", { name: "+ Broward College" }).click();
+await page.locator("#jm-new-domain").fill("example.com");
+await page.getByRole("button", { name: "Add", exact: true }).click();
+ok(await page.getByText(/college websites ending in \.edu/).first().isVisible(), "non-.edu site refused");
+await page.screenshot({ path: `${OUT}/6-colleges.png`, fullPage: true });
+const before = calls.length;
+await page.getByRole("button", { name: "Find matching courses at 2 colleges" }).click();
+await page.locator(".jm-across").waitFor({ timeout: 30000 });
+await page.getByRole("button", { name: "Search again" }).waitFor({ state: "visible" });
+await page.waitForFunction(() => !document.querySelector(".jm-spinner"), null, { timeout: 30000 });
+const domainsSearched = new Set(calls.slice(before).filter((c) => c.tools).map((c) => c.tools[0].allowed_domains[0]));
+ok(domainsSearched.has("mdc.edu") && domainsSearched.has("broward.edu"), `both colleges searched (${[...domainsSearched]})`);
+ok((await page.locator(".jm-across thead th").count()) === 3, "all-colleges table: skill + 2 colleges");
+ok((await page.locator(".jm-sentence").innerText()).includes("of the 2 colleges"), "across-colleges sentence");
+await page.screenshot({ path: `${OUT}/7-all-colleges.png`, fullPage: true });
+await page.getByRole("tab", { name: "Broward College" }).click();
+ok(await page.getByText("Broward College:").isVisible(), "college tab shows its detail");
+await page.setViewportSize({ width: 390, height: 860 });
+await page.getByRole("tab", { name: "All colleges" }).click();
+await page.waitForTimeout(300);
+const overflow2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+ok(overflow2 <= 1 && (await page.locator(".jm-across").isVisible()), `phone: all-colleges table scrolls inside its box (${overflow2}px)`);
+await page.screenshot({ path: `${OUT}/8-phone-all.png`, fullPage: true });
 
 ok(!errors.length, `page errors: ${errors.join("; ")}`);
 console.log("PASS jobs:", sentence, "· calls:", calls.length, "·", csvDl.suggestedFilename(), docDl.suggestedFilename());

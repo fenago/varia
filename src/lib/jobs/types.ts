@@ -1,4 +1,7 @@
-/** "Match a job to courses" (/jobs): the data the page keeps. Plain data, JSON-safe, persisted. */
+/** "Skills to courses" (/jobs): the data the page keeps. Plain data, JSON-safe, persisted. */
+
+/** What the skills are read from. */
+export type SourceKind = "job" | "exam" | "problem";
 
 export type SkillKind = "technical" | "professional" | "credential";
 
@@ -9,7 +12,8 @@ export interface JobSkill {
   description: string;
   kind: SkillKind;
   required: boolean;
-  /** The words in the posting that show the job needs it ("" when the user added it) */
+  /** required: the job requires it / the test or problem assesses it directly; false: preferred / supporting */
+  /** The words in the source that show the skill is needed ("" when the user added it) */
   quote: string;
 }
 
@@ -86,11 +90,17 @@ export type JobStep = "job" | "skills" | "results";
 
 export interface JobMatchState {
   step: JobStep;
-  college: College;
+  sourceKind: SourceKind;
+  /** The colleges to search (1–MAX_COLLEGES) */
+  colleges: College[];
+  /** Domain of the college whose detail is shown on the results step */
+  activeCollege: string;
+  /** The source text (job posting, test or problem) */
   jobText: string;
   jobTitle: string;
   employer: string;
   skills: JobSkill[];
-  findings: Findings | null;
+  /** One entry per college searched, in the order of `colleges` */
+  findings: Findings[];
   draft: DraftCourse | null;
 }

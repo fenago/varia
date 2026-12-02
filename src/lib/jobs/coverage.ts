@@ -260,7 +260,44 @@ export function matrixCsv(skills: JobSkill[], f: Findings | null): string {
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-export function fileStem(jobTitle: string, college: College): string {
-  const base = `${jobTitle || "job"} ${college.domain.split(".")[0]} courses`;
+export function fileStem(jobTitle: string, college: College | College[]): string {
+  const cs = Array.isArray(college) ? college : [college];
+  const where = cs.length === 1 ? cs[0].domain.split(".")[0] : `${cs.length} colleges`;
+  const base = `${jobTitle || "skills"} ${where} courses`;
   return base.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 60) || "job-courses";
+}
+
+/* ---------- across colleges ---------- */
+
+/** For one skill at one college: the courses that cover it, strong first, as "CODE Title". */
+export function coursesFor(f: Findings | null, skillId: string): { label: string; code: string; courseId: string; level: MatchLevel }[] {
+  if (!f) return [];
+  return skillCoverage(f, skillId).matches.map((m) => {
+    const c = f.courses.find((x) => x.id === m.courseId)!;
+    return { label: courseLabel(c), code: c.code || c.title, courseId: c.id, level: m.level };
+  });
+}
+
+/** Skills covered at no searched college. */
+export function gapsEverywhere(skills: JobSkill[], all: Findings[]): JobSkill[] {
+  return skills.filter((s) => all.every((f) => skillCoverage(f, s.id).level === "none"));
+}
+
+/** One sentence for the whole search: "9 of 12 skills are taught at at least one of 3 colleges; 3 gaps." */
+export function acrossSentence(skills: JobSkill[], all: Findings[]): string {
+  if (all.length <= 1) return summarize(skills, all[0] ?? null).sentence;
+  const gaps = gapsEverywhere(skills, all).length;
+  const covered = skills.length - gaps;
+  return `${covered} of ${plural(skills.length, "skill")} ${covered === 1 ? "is" : "are"} taught at one or more of the ${all.length} colleges; ${gaps ? plural(gaps, "gap") + " everywhere" : "no gaps"}.`;
+}
+
+/** Skills × colleges as CSV: each cell lists the matching courses with their level. Then each college's detailed matrix (with source pages). */
+export function collegesCsv(skills: JobSkill[], all: Findings[]): string {
+  const rows: string[][] = [["Skill", "Kind", "Required or supporting", ...all.map((f) => f.college.name)]];
+  for (const s of skills) {
+    rows.push([s.name, KIND_LABEL[s.kind], s.required ? "Required" : "Preferred / supporting", ...all.map((f) => coursesFor(f, s.id).map((c) => `${c.label} (${LEVEL_LABEL[c.level]})`).join("; ") || "Gap")]);
+  }
+  let out = rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  for (const f of all) out += `\r\n${csvCell(f.college.name)}\r\n` + matrixCsv(skills, f);
+  return out;
 }

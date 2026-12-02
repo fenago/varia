@@ -1,6 +1,6 @@
-/** "What brings you here?" Three doors: instructors, programs, employer partnerships (the rest of the site). */
+/** "What brings you here?" Four doors: instructors, programs, skills to courses, employer partnerships (the rest of the site). */
 import { Link } from "react-router-dom";
-import { BookOpenCheck, Building2, Handshake } from "lucide-react";
+import { BookOpenCheck, Building2, Handshake, ListChecks } from "lucide-react";
 
 export function FrontDoor() {
   return (
@@ -18,6 +18,12 @@ export function FrontDoor() {
           <b>I lead a program or department</b>
           <span>The same skills tested the same way in every section and campus, nursing to college algebra.</span>
           <span className="va-door-go">See how it works →</span>
+        </Link>
+        <Link to="/jobs" className="va-door-card">
+          <ListChecks size={26} strokeWidth={1.6} aria-hidden="true" />
+          <b>I want to map skills to courses</b>
+          <span>Turn a job description, a test or a problem into a list of skills, then see which courses at one or more colleges teach them.</span>
+          <span className="va-door-go">Skills to courses →</span>
         </Link>
         <a href="#employer-path" className="va-door-card">
           <Handshake size={26} strokeWidth={1.6} aria-hidden="true" />

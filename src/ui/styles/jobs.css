@@ -90,3 +90,27 @@
   .jm-matrix-wrap { display: block !important; }
   .jm-cards { display: none !important; }
 }
+
+/* Skills to courses: source choice, colleges, all-colleges view */
+.jm-seg { display: flex; flex-wrap: wrap; border: 1px solid var(--color-divider); width: fit-content; max-width: 100%; }
+.jm-seg label { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 15.5px; cursor: pointer; min-height: 44px; }
+.jm-seg label.is-on { background: var(--color-accent-100); color: var(--color-accent-900); font-weight: 600; }
+.jm-seg input { accent-color: var(--color-accent-700); }
+.jm-colleges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.jm-colleges li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--color-divider); background: var(--color-card, var(--color-bg)); }
+.jm-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.jm-pick { font-size: 14px; }
+.jm-college:has(> div:nth-child(3)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.jm-tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--color-divider); }
+.jm-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; font: inherit; font-size: 15px; color: var(--color-text-muted, var(--color-text)); cursor: pointer; min-height: 44px; }
+.jm-tabs button.is-on { border-bottom-color: var(--color-accent-700); color: var(--color-text); font-weight: 600; }
+.jm-tabs button:disabled { opacity: .45; cursor: default; }
+.jm-runs { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+.jm-error-inline { color: var(--color-fail); }
+.jm-cell-courses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; white-space: nowrap; }
+.jm-across td { vertical-align: top; }
+.jm-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--color-accent-800); text-decoration: underline; cursor: pointer; }
+@media (max-width: 640px) {
+  .jm-college, .jm-college:has(> div:nth-child(3)) { grid-template-columns: 1fr; }
+  .jm-seg { width: 100%; flex-direction: column; }
+}

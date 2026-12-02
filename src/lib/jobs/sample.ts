@@ -34,3 +34,30 @@ $52,000–$58,000 a year. Monday to Friday, three days a week in the Doral offic
 This posting is an invented example for trying VARIA. Coralline Freight & Logistics is not a real company.`;
 
 export const DEFAULT_COLLEGE = { name: "Miami Dade College", domain: "mdc.edu" } as const;
+
+/** Quick picks on the college step. Any college site under .edu can be added by hand. */
+export const COLLEGE_PICKS = [
+  { name: "Miami Dade College", domain: "mdc.edu" },
+  { name: "Broward College", domain: "broward.edu" },
+  { name: "Palm Beach State College", domain: "palmbeachstate.edu" },
+  { name: "Valencia College", domain: "valenciacollege.edu" },
+  { name: "Florida State College at Jacksonville", domain: "fscj.edu" },
+  { name: "Florida International University", domain: "fiu.edu" },
+] as const;
+
+export const MAX_COLLEGES = 5;
+
+/** "Try a sample problem": an invented assignment. */
+export const SAMPLE_PROBLEM = `Assignment: Late shipments at a freight forwarder (Business Analytics, Module 4)
+
+You are an analyst at a freight forwarder in Doral, Florida. Last quarter 3,000 shipments went through the Port of Miami; 412 were late. The operations manager wants to know why and what to do about it.
+
+You are given a spreadsheet (shipments.xlsx) with one row per shipment: carrier, lane (origin–destination), month, promised days, actual days, container type and cost.
+
+1. Clean the data: find and handle missing values and duplicate shipment IDs. Explain each decision in one sentence.
+2. Write SQL (or use pivot tables) to compute the on-time rate by carrier, by lane and by month.
+3. Test whether the on-time rate differs between the two largest carriers (state the test, the result and what it means in plain words).
+4. Build one chart that shows where lateness is concentrated.
+5. Write a one-page memo to the operations manager: what you found, how sure you are, and two recommendations with their expected cost and benefit.
+
+You will be graded on accuracy of the analysis, soundness of the statistical reasoning, clarity of the chart, and how actionable and plain the memo is.`;

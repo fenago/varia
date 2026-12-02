@@ -1,7 +1,7 @@
 /**
- * "Match a job to courses": the Claude calls.
+ * "Skills to courses": the Claude calls.
  *
- * 1. extractSkills  — structured output: the skills a job posting asks for.
+ * 1. extractSkills  — structured output: the skills a job posting, a test or a problem calls for.
  * 2. findCourses    — two calls:
  *    a. research: Claude with the web search + web fetch server tools, limited to the college's site
  *       and Florida's statewide course numbering site. Streamed; `pause_turn` is resumed by sending
@@ -25,7 +25,7 @@ import { useSettings } from "@lib/store/settings";
 import { isAllowedHost } from "../../../netlify/shared/proxyRules.ts";
 import { indexSources, sanitizeFindings, skillCoverage, type RawFindings } from "./coverage";
 import { researchTools, STATEWIDE_DOMAIN, SEARCH_USES } from "./tools";
-import type { College, DraftCourse, Findings, JobSkill, SkillKind } from "./types";
+import type { College, DraftCourse, Findings, JobSkill, SkillKind, SourceKind } from "./types";
 
 type Msg = Anthropic.Beta.Messages.BetaMessage;
 type MsgParam = Anthropic.Beta.Messages.BetaMessageParam;
@@ -45,7 +45,7 @@ export function friendlyError(e: unknown): string {
   if (err.kind === "auth") return "The Claude key was rejected. Check the key under Setup, then try again.";
   if (err.kind === "rate") return "Claude is busy right now. Wait a minute and try again.";
   if (err.kind === "network") return "Couldn't reach Claude. Check your internet connection and try again.";
-  if (err.kind === "refusal") return "Claude declined this request. Try a different job description.";
+  if (err.kind === "refusal") return "Claude declined this request. Try a different text.";
   if (/web search is not enabled|web_search.*not enabled/i.test(raw + err.message)) return "Web search isn't turned on for this site's Claude account, so courses can't be looked up right now.";
   if (/not available on this site|allowed domains|Searching .* is not available/i.test(raw)) return raw;
   if (err.kind === "parse") return "Claude's answer came back incomplete. Try again.";
@@ -87,29 +87,61 @@ async function structured<S extends z.ZodType>(schema: S, system: string, user: 
 /* ---------- 1. skills ---------- */
 
 const SkillsOut = z.object({
-  jobTitle: z.string(),
-  employer: z.string().describe("Employer name as written, or \"\" if not given"),
+  jobTitle: z.string().describe("Job title, or the test's / problem's title"),
+  employer: z.string().describe("Employer, or the course the test or problem is from, as written; \"\" if not given"),
   skills: z.array(
     z.object({
       name: z.string().describe("Short skill name, 2–5 words, e.g. \"SQL queries\""),
-      description: z.string().describe("One plain sentence: what doing this looks like in this job"),
+      description: z.string().describe("One plain sentence: what doing this looks like"),
       kind: z.enum(["technical", "professional", "credential"]).describe("technical skill, professional (soft) skill, or a credential/license/degree"),
-      required: z.boolean().describe("true if the posting requires it, false if preferred / nice to have"),
-      quote: z.string().describe("The exact words from the posting that show this skill is needed"),
+      required: z.boolean().describe("Job: true if required, false if preferred. Test or problem: true if assessed directly, false if only a supporting skill"),
+      quote: z.string().describe("The exact words from the source that show this skill is needed"),
     }),
   ),
 });
 
-export async function extractSkills(jobText: string, signal?: AbortSignal): Promise<{ jobTitle: string; employer: string; skills: JobSkill[] }> {
-  const system = `You read job postings for a community college that wants to see whether its courses prepare students for the job.
+/** Plain-language names for each kind of source, used by the prompts and the page. */
+export const SOURCE_TEXT: Record<SourceKind, { noun: string; the: string; tag: string }> = {
+  job: { noun: "job description", the: "the job", tag: "job_posting" },
+  exam: { noun: "test or exam", the: "the test", tag: "test" },
+  problem: { noun: "problem or assignment", the: "the problem", tag: "problem" },
+};
+
+const SKILL_SYSTEM: Record<SourceKind, string> = {
+  job: `You read job postings for a community college that wants to see whether its courses prepare students for the job.
 List the distinct skills a person needs to do this job well: technical skills, professional skills (communication, teamwork…), and credentials or licenses (degrees, certifications).
 Rules:
 - 6 to 14 skills. Merge near-duplicates. Split a bullet that names two unrelated skills.
 - Plain language a non-specialist understands. No jargon in the description.
 - "quote" must be copied word for word from the posting. Never invent a requirement that isn't in the posting.
 - Mark required vs preferred exactly as the posting does; if it doesn't say, treat duties under "what you'll do" as required.
-- Order: required before preferred, technical first.`;
-  const out = await structured(SkillsOut, system, `<job_posting>\n${jobText.slice(0, 60_000)}\n</job_posting>`, { maxTokens: 8000, kind: "extract", signal });
+- Order: required before preferred, technical first.`,
+  exam: `You read a test or exam for a college that wants to see which courses teach what the test measures.
+List the distinct skills a student must have to answer the questions well: the knowledge and abilities each question actually assesses, not the topic headings.
+Rules:
+- 4 to 14 skills. Group questions that assess the same skill into one skill. Split a question that assesses two unrelated skills.
+- Name the skill as an ability ("Calculate a medication dosage from weight"), not a topic ("Dosage").
+- Plain language a non-specialist understands.
+- "quote" must be copied word for word from the test: the question (or its first words, with its number) that shows the skill is assessed. Never invent a question.
+- required = true when at least one question assesses the skill directly; false for a supporting skill the questions rely on but don't grade (e.g. reading a table).
+- kind is "credential" only if the test is a licensure or certification exam and the skill is that credential.
+- jobTitle = the test's title; employer = the course or subject it is from, if shown.
+- Order: directly assessed first, in the order the questions appear.`,
+  problem: `You read a problem, case or assignment for a college that wants to see which courses teach what it takes to solve it.
+List the distinct skills a person needs to complete it well: the steps and judgements the work demands, and how it will be judged if a rubric is given.
+Rules:
+- 4 to 14 skills. Merge near-duplicates. Split a step that needs two unrelated skills.
+- Name the skill as an ability ("Test whether two rates differ"), not a topic.
+- Plain language a non-specialist understands.
+- "quote" must be copied word for word from the problem: the step or sentence that shows the skill is needed. Never invent a step.
+- required = true when the problem or its grading asks for the skill directly; false for a supporting skill it relies on.
+- jobTitle = the problem's title; employer = the course it is from, if shown.
+- Order: directly required first, in the order the work happens.`,
+};
+
+export async function extractSkills(jobText: string, signal?: AbortSignal, kind: SourceKind = "job"): Promise<{ jobTitle: string; employer: string; skills: JobSkill[] }> {
+  const tag = SOURCE_TEXT[kind].tag;
+  const out = await structured(SkillsOut, SKILL_SYSTEM[kind], `<${tag}>\n${jobText.slice(0, 60_000)}\n</${tag}>`, { maxTokens: 8000, kind: "extract", signal });
   return {
     jobTitle: out.jobTitle.trim(),
     employer: out.employer.trim(),
@@ -126,7 +158,7 @@ export interface SearchProgress {
 }
 
 function researchPrompt(skills: JobSkill[], college: College, jobTitle: string): { system: string; user: string } {
-  const system = `You are a careful curriculum researcher for ${college.name}. You find the college's REAL courses that teach the skills a job needs, using only the web search and web fetch tools, which are limited to ${college.domain} and ${STATEWIDE_DOMAIN} (Florida's Statewide Course Numbering System, which lists course descriptions and competencies by course number).
+  const system = `You are a careful curriculum researcher for ${college.name}. You find the college's REAL courses that teach a list of skills (from a job, a test or a problem), using only the web search and web fetch tools, which are limited to ${college.domain} and ${STATEWIDE_DOMAIN} (Florida's Statewide Course Numbering System, which lists course descriptions and competencies by course number).
 
 How to work:
 - You have at most ${SEARCH_USES} searches, so group related skills into one search (e.g. "SQL database course" covers queries and joins).
@@ -140,9 +172,9 @@ URL: <the page(s) where you saw it>
 DESCRIPTION: <catalog description, quoted or closely summarized>
 OUTCOMES: <learning outcomes / competencies, quoted as printed, one per line> or "Outcomes not found"
 SKILLS: <which of the job's skills it relates to, and how strongly>
-Then list the job's skills you could not match to any course.`;
+Then list the skills you could not match to any course.`;
   const list = skills.map((s) => `- ${s.name} (${s.required ? "required" : "preferred"}): ${s.description}`).join("\n");
-  const user = `Job: ${jobTitle || "(untitled job)"}\nCollege: ${college.name} (${college.domain})\n\nSkills the job needs:\n${list}\n\nFind ${college.name} courses that teach these skills, with their learning outcomes and the page URL for each.`;
+  const user = `Skills from: ${jobTitle || "(untitled)"}\nCollege: ${college.name} (${college.domain})\n\nSkills:\n${list}\n\nFind ${college.name} courses that teach these skills, with their learning outcomes and the page URL for each.`;
   return { system, user };
 }
 
@@ -247,10 +279,10 @@ const DraftOut = z.object({
 });
 
 export async function draftCourse(gaps: JobSkill[], jobTitle: string, employer: string, college: College, found: Findings | null, signal?: AbortSignal): Promise<DraftCourse> {
-  const system = `You are an instructional designer at ${college.name}. Draft a NEW course or module that closes skill gaps between a job and the college's existing courses. It is a proposal for faculty to review, not an approved course: do not give it a course number.
-Write 4–6 measurable learning outcomes (action verbs; observable; one skill focus each), say which gap skills each serves, and one authentic assessment that looks like real work in this job. Plain language.`;
+  const system = `You are an instructional designer at ${college.name}. Draft a NEW course or module that closes skill gaps between what a job, test or problem needs and the college's existing courses. It is a proposal for faculty to review, not an approved course: do not give it a course number.
+Write 4–6 measurable learning outcomes (action verbs; observable; one skill focus each), say which gap skills each serves, and one authentic assessment that looks like the real work or test the skills come from. Plain language.`;
   const existing = found?.courses.length ? `\nExisting courses already found (don't duplicate them): ${found.courses.map((c) => [c.code, c.title].filter(Boolean).join(" ")).join("; ")}` : "";
-  const user = `Job: ${jobTitle || "(untitled)"}${employer ? ` at ${employer}` : ""}\nGap skills:\n${gaps.map((s) => `- ${s.name}: ${s.description}${s.quote ? ` (posting says: "${s.quote}")` : ""}`).join("\n")}${existing}`;
+  const user = `Skills from: ${jobTitle || "(untitled)"}${employer ? ` (${employer})` : ""}\nGap skills:\n${gaps.map((s) => `- ${s.name}: ${s.description}${s.quote ? ` (source says: "${s.quote}")` : ""}`).join("\n")}${existing}`;
   const out = await structured(DraftOut, system, user, { maxTokens: 8000, kind: "extract", signal });
   const byName = (n: string) => gaps.find((s) => s.name.toLowerCase() === n.trim().toLowerCase());
   return {
@@ -268,4 +300,30 @@ Write 4–6 measurable learning outcomes (action verbs; observable; one skill fo
 /** Skills a draft would cover: the gap skills (no coverage) in the current findings. */
 export function gapSkills(skills: JobSkill[], f: Findings | null): JobSkill[] {
   return skills.filter((s) => skillCoverage(f, s.id).level === "none");
+}
+
+/** Search every college, two at a time. A college that fails keeps its error; the others still finish. */
+export async function findCoursesAt(
+  skills: JobSkill[],
+  colleges: College[],
+  jobTitle: string,
+  onProgress: (domain: string, p: SearchProgress) => void,
+  onDone: (domain: string, result: Findings | { error: string }) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const queue = [...colleges];
+  const worker = async () => {
+    for (let c = queue.shift(); c; c = queue.shift()) {
+      const college = c;
+      if (signal?.aborted) return;
+      try {
+        onDone(college.domain, await findCourses(skills, college, jobTitle, (p) => onProgress(college.domain, p), signal));
+      } catch (e) {
+        if (signal?.aborted) return;
+        onDone(college.domain, { error: friendlyError(e) });
+      }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  if (signal?.aborted) throw new StoppedError();
 }

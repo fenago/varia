@@ -10,13 +10,15 @@
 //     no code execution, no MCP, no computer use, nothing else);
 //   - is called directly (`allowed_callers: ["direct"]`), so no code-execution sandbox runs;
 //   - caps `max_uses` at MAX_WEB_TOOL_USES (required);
-//   - names `allowed_domains` (required, non-empty), each one on WEB_TOOL_DOMAINS or a
-//     subdomain of one, with no scheme and no wildcard;
+//   - names `allowed_domains` (required, non-empty), each one a college site (any host under
+//     .edu) or on WEB_TOOL_DOMAINS or a subdomain of one, with no scheme and no wildcard;
 //   - has no other fields (no blocked_domains, user_location, citations, cache_control…).
 // Anything else is rejected with 400 before a byte reaches Anthropic.
 
-/** Sites the proxy will search or fetch from. Miami Dade College + Florida's course numbering system. */
-export const WEB_TOOL_DOMAINS = ["mdc.edu", "flscns.fldoe.org", "fldoe.org"] as const;
+/** Sites besides college (.edu) sites the proxy will search or fetch from: Florida's course numbering system. */
+export const WEB_TOOL_DOMAINS = ["flscns.fldoe.org", "fldoe.org"] as const;
+/** Top-level domain of US colleges and universities: any of them may be searched for its courses. */
+export const COLLEGE_TLD = "edu";
 export const MAX_WEB_TOOL_USES = 8;
 export const MAX_FETCH_CONTENT_TOKENS = 20_000;
 export const MAX_ALLOWED_DOMAINS = 10;
@@ -29,9 +31,11 @@ const FETCH_KEYS = new Set([...SEARCH_KEYS, "max_content_tokens"]);
 
 const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
-/** True when `host` is one of WEB_TOOL_DOMAINS or a subdomain of one. */
+/** True when `host` is a college site (name.edu or a subdomain) or one of WEB_TOOL_DOMAINS or a subdomain of one. */
 export function isAllowedHost(host: string): boolean {
   const h = host.toLowerCase();
+  const labels = h.split(".");
+  if (labels.length >= 2 && labels[labels.length - 1] === COLLEGE_TLD && labels.every(Boolean)) return true;
   return WEB_TOOL_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`));
 }
 

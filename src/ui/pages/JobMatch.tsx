@@ -1,8 +1,9 @@
 /* type-scale: applied */
 /**
- * Match a job to courses (/jobs): paste or upload a job description → Claude lists the skills it
- * needs (you edit them) → Claude searches the college's website for real courses and their learning
- * outcomes → a coverage matrix, the gaps, and an optional proposed course for the gaps.
+ * Skills to courses (/jobs): a job description, a test or a problem → Claude lists the skills it
+ * needs (you edit them) → Claude searches each chosen college's website for real courses and their
+ * learning outcomes → which courses teach each skill at each college, the gaps, and an optional
+ * proposed course for the gaps.
  * One question per screen. Plain words. State is kept in localStorage (src/lib/jobs/store.ts).
  */
 import { useEffect, useRef, useState } from "react";
@@ -11,12 +12,15 @@ import { useSettings } from "@lib/store/settings";
 import { parseFiles } from "@lib/ingest";
 import { downloadBlob } from "@lib/release/versionsZip";
 import { useJobs } from "@lib/jobs/store";
-import { SAMPLE_JOB, DEFAULT_COLLEGE } from "@lib/jobs/sample";
+import { SAMPLE_JOB, SAMPLE_PROBLEM, COLLEGE_PICKS, MAX_COLLEGES } from "@lib/jobs/sample";
 import { normalizeDomain } from "@lib/jobs/tools";
-import { cellLevel, courseLabel, fileStem, matrixCsv, orderedCourses, skillCoverage, summarize } from "@lib/jobs/coverage";
-import { canSearchDomain, draftCourse, extractSkills, findCourses, friendlyError, gapSkills, type SearchProgress } from "@lib/jobs/claude";
+import { acrossSentence, cellLevel, collegesCsv, courseLabel, coursesFor, fileStem, gapsEverywhere, orderedCourses, skillCoverage, summarize } from "@lib/jobs/coverage";
+import { canSearchDomain, draftCourse, extractSkills, findCoursesAt, friendlyError, gapSkills, SOURCE_TEXT, type SearchProgress } from "@lib/jobs/claude";
 import { jobReportDocx } from "@lib/jobs/report";
-import type { CoverageLevel, JobSkill, SkillKind } from "@lib/jobs/types";
+import type { College, CoverageLevel, Findings, JobSkill, SkillKind, SourceKind } from "@lib/jobs/types";
+import { qtiZipToText } from "../../exams/readFile";
+import { SAMPLE_EXAMS } from "../../exams/samples";
+import type { Exam } from "../../exams/types";
 import "../styles/jobs.css";
 
 type Busy = null | "reading" | "skills" | "courses" | "draft";
@@ -24,10 +28,26 @@ type Busy = null | "reading" | "skills" | "courses" | "draft";
 const KIND_LABEL: Record<SkillKind, string> = { technical: "Technical skill", professional: "Professional skill", credential: "Credential or license" };
 const LEVEL_TEXT: Record<CoverageLevel, string> = { strong: "Strong", partial: "Partial", none: "Not covered" };
 const STEPS = [
-  { key: "job", label: "The job" },
-  { key: "skills", label: "Skills it needs" },
+  { key: "job", label: "Start from" },
+  { key: "skills", label: "Skills and colleges" },
   { key: "results", label: "Matching courses" },
 ] as const;
+
+const SOURCES: { kind: SourceKind; label: string; hint: string }[] = [
+  { kind: "job", label: "A job description", hint: "Paste or upload the posting: what the person will do, what they need, what's preferred." },
+  { kind: "exam", label: "A test or exam", hint: "Paste or upload the test: Word, PDF, text, or a Canvas quiz export (.zip). Include all the questions." },
+  { kind: "problem", label: "A problem or assignment", hint: "Paste or upload the problem, case or assignment, with its rubric if it has one." },
+];
+
+/** Required/preferred wording differs by source. */
+const REQ_LABEL: Record<SourceKind, [string, string]> = { job: ["Required", "Preferred"], exam: ["Assessed directly", "Supporting"], problem: ["Needed directly", "Supporting"] };
+
+function examText(e: Exam): string {
+  const L = "ABCDEFGHIJ";
+  return [e.title, e.course, e.instructions, ...e.questions.map((q, i) => [`${i + 1}. ${q.stem}`, ...(q.choices ?? []).map((c, k) => `   ${L[k]}. ${c.text}`), ...(q.pairs ?? []).map((p) => `   ${p.left} — ${p.right}`)].join("\n"))].filter(Boolean).join("\n\n");
+}
+
+type CollegeRun = { status: "searching"; progress: SearchProgress | null } | { status: "done" } | { status: "error"; error: string };
 
 function LevelMark({ level }: { level: CoverageLevel }) {
   if (level === "none") return <span className="jm-none" aria-label="Not covered">–</span>;
@@ -56,16 +76,21 @@ export default function JobMatch() {
   useSettings((s) => s.apiKey); // re-render when a key is pasted (canSearchDomain reads it)
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
-  const [progress, setProgress] = useState<SearchProgress | null>(null);
-  const [domainText, setDomainText] = useState(st.college.domain);
+  const [runs, setRuns] = useState<Record<string, CollegeRun>>({});
+  const [newName, setNewName] = useState("");
+  const [newDomain, setNewDomain] = useState("");
   const abort = useRef<AbortController | null>(null);
   const elapsed = useElapsed(busy === "courses" || busy === "skills" || busy === "draft");
 
   useEffect(() => () => abort.current?.abort(), []);
-  useEffect(() => setDomainText(st.college.domain), [st.college.domain]);
 
-  const domainOk = canSearchDomain(st.college.domain);
+  const blocked = st.colleges.filter((c) => !canSearchDomain(c.domain));
+  const domainOk = st.colleges.length > 0 && blocked.length === 0;
   const stepIndex = STEPS.findIndex((s) => s.key === st.step);
+  const src = SOURCE_TEXT[st.sourceKind];
+  const req = REQ_LABEL[st.sourceKind];
+  const active: College = st.colleges.find((c) => c.domain === st.activeCollege) ?? st.colleges[0] ?? { name: "", domain: "" };
+  const activeFindings = st.findings.find((f) => f.college.domain === active.domain) ?? null;
 
   function begin(kind: Busy) {
     abort.current?.abort();
@@ -78,16 +103,20 @@ export default function JobMatch() {
   async function onFiles(files: File[]) {
     const signal = begin("reading");
     try {
-      const parsed = await parseFiles(files, "jobs", { signal });
-      const text = parsed.sources
+      const zips = files.filter((f) => /\.zip$/i.test(f.name));
+      const rest = files.filter((f) => !/\.zip$/i.test(f.name));
+      let zipText = "";
+      for (const z of zips) zipText += qtiZipToText(new Uint8Array(await z.arrayBuffer())) + "\n\n";
+      const parsed = rest.length ? await parseFiles(rest, "jobs", { signal }) : { sources: [] as { text?: string }[] };
+      const text = (zipText + parsed.sources
         .map((s) => s.text ?? "")
         .filter(Boolean)
-        .join("\n\n")
+        .join("\n\n"))
         .trim();
-      if (!text) setError("We couldn't read any text in that file. Try pasting the job description instead.");
+      if (!text) setError(`We couldn't read any text in that file. Try pasting the ${src.noun} instead.`);
       else st.set({ jobText: text });
-    } catch {
-      setError("We couldn't read that file. Word, PDF or plain-text files work best, or paste the text instead.");
+    } catch (e) {
+      setError(e instanceof Error && /quiz export/.test(e.message) ? e.message : "We couldn't read that file. Word, PDF, plain-text or a Canvas quiz export (.zip) work best, or paste the text instead.");
     } finally {
       setBusy(null);
     }
@@ -96,8 +125,8 @@ export default function JobMatch() {
   async function runSkills() {
     const signal = begin("skills");
     try {
-      const r = await extractSkills(st.jobText, signal);
-      st.set({ jobTitle: r.jobTitle, employer: r.employer, skills: r.skills, findings: null, draft: null, step: "skills" });
+      const r = await extractSkills(st.jobText, signal, st.sourceKind);
+      st.set({ jobTitle: r.jobTitle, employer: r.employer, skills: r.skills, findings: [], draft: null, step: "skills" });
     } catch (e) {
       setError(friendlyError(e));
     } finally {
@@ -105,27 +134,42 @@ export default function JobMatch() {
     }
   }
 
-  async function runCourses() {
-    st.set({ step: "results", findings: null, draft: null });
+  async function runCourses(only?: College[]) {
+    const targets = only ?? st.colleges;
+    const keep = only ? st.findings.filter((f) => !targets.some((c) => c.domain === f.college.domain)) : [];
+    st.set({ step: "results", findings: keep, draft: null, activeCollege: targets.length === 1 && only ? targets[0].domain : st.colleges.length > 1 ? "" : st.colleges[0]?.domain ?? "" });
     const signal = begin("courses");
-    setProgress(null);
+    setRuns(Object.fromEntries(targets.map((c) => [c.domain, { status: "searching", progress: null } as CollegeRun])));
+    const order = (fs: Findings[]) => st.colleges.map((c) => fs.find((f) => f.college.domain === c.domain)).filter((f): f is Findings => !!f);
     try {
-      const f = await findCourses(st.skills, st.college, st.jobTitle, setProgress, signal);
-      st.set({ findings: f });
+      await findCoursesAt(
+        st.skills.filter((s) => s.name.trim()),
+        targets,
+        st.jobTitle,
+        (domain, p) => setRuns((r) => ({ ...r, [domain]: { status: "searching", progress: p } })),
+        (domain, res) => {
+          if ("error" in res) setRuns((r) => ({ ...r, [domain]: { status: "error", error: res.error } }));
+          else {
+            setRuns((r) => ({ ...r, [domain]: { status: "done" } }));
+            const cur = useJobs.getState().findings.filter((f) => f.college.domain !== domain);
+            useJobs.getState().set({ findings: order([...cur, res]) });
+          }
+        },
+        signal,
+      );
     } catch (e) {
       setError(friendlyError(e));
     } finally {
       setBusy(null);
-      setProgress(null);
     }
   }
 
   async function runDraft() {
-    const gaps = gapSkills(st.skills, st.findings);
+    const gaps = activeFindings ? gapSkills(st.skills, activeFindings) : gapsEverywhere(st.skills, st.findings);
     if (!gaps.length) return;
     const signal = begin("draft");
     try {
-      const d = await draftCourse(gaps, st.jobTitle, st.employer, st.college, st.findings, signal);
+      const d = await draftCourse(gaps, st.jobTitle, st.employer, activeFindings ? active : (st.colleges[0] ?? active), activeFindings, signal);
       st.set({ draft: d });
       setTimeout(() => document.getElementById("jm-draft")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     } catch (e) {
@@ -140,26 +184,38 @@ export default function JobMatch() {
   }
 
   function updateSkill(id: string, patch: Partial<JobSkill>) {
-    st.set({ skills: st.skills.map((s) => (s.id === id ? { ...s, ...patch } : s)), findings: null, draft: null });
+    st.set({ skills: st.skills.map((s) => (s.id === id ? { ...s, ...patch } : s)), findings: [], draft: null });
   }
   function addSkill() {
     const n = st.skills.reduce((m, s) => Math.max(m, Number(s.id.replace(/\D/g, "")) || 0), 0) + 1;
-    st.set({ skills: [...st.skills, { id: `s${n}`, name: "", description: "", kind: "technical", required: true, quote: "" }], findings: null, draft: null });
+    st.set({ skills: [...st.skills, { id: `s${n}`, name: "", description: "", kind: "technical", required: true, quote: "" }], findings: [], draft: null });
     setTimeout(() => document.querySelector<HTMLInputElement>(`#jm-skill-s${n}`)?.focus(), 50);
   }
 
-  function commitDomain() {
-    const d = normalizeDomain(domainText);
-    if (d) st.set({ college: { ...st.college, domain: d } });
-    else setDomainText(st.college.domain);
+  const [collegeError, setCollegeError] = useState("");
+  function addCollege(c: College) {
+    if (st.colleges.length >= MAX_COLLEGES || st.colleges.some((x) => x.domain === c.domain)) return;
+    st.set({ colleges: [...st.colleges, c], findings: [], draft: null });
+  }
+  function addTyped() {
+    const d = normalizeDomain(newDomain);
+    if (!d) return setCollegeError("Enter the college's website, e.g. broward.edu.");
+    if (!canSearchDomain(d)) return setCollegeError(`On this site we can search college websites ending in .edu. To search ${d}, paste your own Claude key in Setup.`);
+    setCollegeError("");
+    addCollege({ name: newName.trim() || d, domain: d });
+    setNewName("");
+    setNewDomain("");
+  }
+  function removeCollege(domain: string) {
+    st.set({ colleges: st.colleges.filter((c) => c.domain !== domain), findings: [], draft: null });
   }
 
   async function downloadDocx() {
     const blob = await jobReportDocx(st);
-    downloadBlob(blob, `${fileStem(st.jobTitle, st.college)}.docx`);
+    downloadBlob(blob, `${fileStem(st.jobTitle, st.colleges)}.docx`);
   }
   function downloadCsv() {
-    downloadBlob(new Blob(["﻿" + matrixCsv(st.skills, st.findings)], { type: "text/csv;charset=utf-8" }), `${fileStem(st.jobTitle, st.college)}.csv`);
+    downloadBlob(new Blob(["﻿" + collegesCsv(st.skills, st.findings)], { type: "text/csv;charset=utf-8" }), `${fileStem(st.jobTitle, st.colleges)}.csv`);
   }
 
   const notConnected = !live ? (
@@ -191,10 +247,10 @@ export default function JobMatch() {
     <div className="va-page jm-page">
       <Blueprint className="va-dark" style={{ padding: "20px 24px" }}>
         <div className="va-kicker">Employers & programs</div>
-        <h3 style={{ margin: "6px 0 8px" }}>Match a job to courses</h3>
+        <h3 style={{ margin: "6px 0 8px" }}>Skills to courses</h3>
         <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.6, maxWidth: "72ch" }}>
-          Give us a job description. We list the skills the job needs, look up {st.college.name}'s courses and their learning outcomes on the college's own website, and show which skills
-          are covered and which are gaps.
+          Start from a job description, a test or a problem. We list the skills it takes, then look up real courses and their learning outcomes on each college's own website, and show
+          which courses teach each skill and where the gaps are.
         </p>
       </Blueprint>
 
@@ -209,22 +265,34 @@ export default function JobMatch() {
       {st.step === "job" && (
         <section className="va-stack" style={{ gap: 16 }} aria-labelledby="jm-h-job">
           <h4 id="jm-h-job" className="jm-q">
-            Paste or upload the job description
+            What are you starting from?
           </h4>
+          <div className="jm-seg" role="radiogroup" aria-label="What are you starting from?">
+            {SOURCES.map((o) => (
+              <label key={o.kind} className={st.sourceKind === o.kind ? "is-on" : ""}>
+                <input type="radio" name="jm-source" checked={st.sourceKind === o.kind} onChange={() => st.set({ sourceKind: o.kind, skills: [], findings: [], draft: null })} /> {o.label}
+              </label>
+            ))}
+          </div>
           <FileDrop
-            heading="Drop the job description here"
-            text="Word, PDF or plain text. Or paste it in the box below."
-            accept=".docx,.pdf,.txt,.md"
+            heading={`Drop the ${src.noun} here`}
+            text={SOURCES.find((o) => o.kind === st.sourceKind)!.hint}
+            accept={st.sourceKind === "exam" ? ".docx,.pdf,.txt,.md,.zip" : ".docx,.pdf,.txt,.md"}
             onFiles={onFiles}
             disabled={!!busy}
             actions={
-              <button type="button" className="btn btn-secondary" disabled={!!busy} onClick={() => st.set({ jobText: SAMPLE_JOB, college: { ...DEFAULT_COLLEGE } })}>
-                Try a sample job
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={!!busy}
+                onClick={() => st.set({ jobText: st.sourceKind === "job" ? SAMPLE_JOB : st.sourceKind === "exam" ? examText(SAMPLE_EXAMS[1].exam) : SAMPLE_PROBLEM })}
+              >
+                Try a sample {st.sourceKind === "job" ? "job" : st.sourceKind === "exam" ? "test" : "problem"}
               </button>
             }
           />
           <label className="jm-label" htmlFor="jm-text">
-            Job description
+            {src.noun[0].toUpperCase() + src.noun.slice(1)}
           </label>
           <textarea
             id="jm-text"
@@ -232,33 +300,14 @@ export default function JobMatch() {
             rows={12}
             value={st.jobText}
             onChange={(e) => st.set({ jobText: e.target.value })}
-            placeholder="Paste the full job posting here: what the person will do, what they need, what's preferred."
+            placeholder={SOURCES.find((o) => o.kind === st.sourceKind)!.hint}
           />
-          <div className="jm-college">
-            <div>
-              <label className="jm-label" htmlFor="jm-college">
-                College
-              </label>
-              <input id="jm-college" className="input" value={st.college.name} onChange={(e) => st.set({ college: { ...st.college, name: e.target.value } })} />
-            </div>
-            <div>
-              <label className="jm-label" htmlFor="jm-domain">
-                College website
-              </label>
-              <input id="jm-domain" className="input" value={domainText} onChange={(e) => setDomainText(e.target.value)} onBlur={commitDomain} inputMode="url" />
-            </div>
-          </div>
-          {!domainOk && (
-            <p className="jm-warn" role="status">
-              On this site we can only search mdc.edu (and Florida's course numbering site). To search {st.college.domain}, paste your own Claude key in <a href="/settings">Setup</a>.
-            </p>
-          )}
           {notConnected}
           {errorBox}
           {busy === "reading" ? (
             working("Reading the file…")
           ) : busy === "skills" ? (
-            working("Reading the job description and listing the skills it needs…")
+            working(`Reading ${src.the} and listing the skills it takes…`)
           ) : (
             <div className="va-btn-row">
               <BlueprintButton onClick={runSkills} disabled={!live || st.jobText.trim().length < 80}>
@@ -269,7 +318,7 @@ export default function JobMatch() {
                   Back to the skills I have
                 </button>
               )}
-              {st.jobText.trim().length > 0 && st.jobText.trim().length < 80 && <span className="jm-muted">Add a little more of the posting first.</span>}
+              {st.jobText.trim().length > 0 && st.jobText.trim().length < 80 && <span className="jm-muted">Add a little more of the text first.</span>}
             </div>
           )}
         </section>
@@ -278,11 +327,11 @@ export default function JobMatch() {
       {st.step === "skills" && (
         <section className="va-stack" style={{ gap: 14 }} aria-labelledby="jm-h-skills">
           <h4 id="jm-h-skills" className="jm-q">
-            Are these the skills the job needs?
+            Are these the skills {src.the} {st.sourceKind === "job" ? "needs" : "assesses"}?
           </h4>
           <p className="jm-lede">
-            {st.jobTitle ? <b>{st.jobTitle}</b> : "This job"}
-            {st.employer ? ` at ${st.employer}` : ""}. Change anything that's wrong, remove what doesn't matter, add what's missing. Then we'll look for courses.
+            {st.jobTitle ? <b>{st.jobTitle}</b> : `This ${st.sourceKind === "job" ? "job" : st.sourceKind === "exam" ? "test" : "problem"}`}
+            {st.employer ? ` · ${st.employer}` : ""}. Change anything that's wrong, remove what doesn't matter, add what's missing. Then choose where to look for courses.
           </p>
           <ul className="jm-skills">
             {st.skills.map((s) => (
@@ -290,7 +339,7 @@ export default function JobMatch() {
                 <Blueprint className="jm-skill">
                   <div className="jm-skill-row">
                     <input id={`jm-skill-${s.id}`} className="input jm-skill-name" value={s.name} placeholder="Skill name" aria-label="Skill name" onChange={(e) => updateSkill(s.id, { name: e.target.value })} />
-                    <button type="button" className="btn btn-ghost jm-remove" onClick={() => st.set({ skills: st.skills.filter((x) => x.id !== s.id), findings: null, draft: null })} aria-label={`Remove ${s.name || "this skill"}`}>
+                    <button type="button" className="btn btn-ghost jm-remove" onClick={() => st.set({ skills: st.skills.filter((x) => x.id !== s.id), findings: [], draft: null })} aria-label={`Remove ${s.name || "this skill"}`}>
                       Remove
                     </button>
                   </div>
@@ -303,9 +352,9 @@ export default function JobMatch() {
                         </option>
                       ))}
                     </select>
-                    <select className="input jm-select" value={s.required ? "1" : "0"} aria-label="Required or preferred" onChange={(e) => updateSkill(s.id, { required: e.target.value === "1" })}>
-                      <option value="1">Required</option>
-                      <option value="0">Preferred</option>
+                    <select className="input jm-select" value={s.required ? "1" : "0"} aria-label={`${req[0]} or ${req[1].toLowerCase()}`} onChange={(e) => updateSkill(s.id, { required: e.target.value === "1" })}>
+                      <option value="1">{req[0]}</option>
+                      <option value="0">{req[1]}</option>
                     </select>
                   </div>
                   {s.quote && <p className="jm-quote">“{s.quote}”</p>}
@@ -318,45 +367,94 @@ export default function JobMatch() {
               + Add a skill
             </button>
           </div>
-          {!domainOk && (
+          <h4 className="jm-q" id="jm-h-colleges" style={{ marginTop: 18 }}>
+            Which colleges should we look at?
+          </h4>
+          <p className="jm-lede">We search each college's own website, plus Florida's course numbering site, for courses and their learning outcomes. Up to {MAX_COLLEGES} colleges.</p>
+          <ul className="jm-colleges" aria-labelledby="jm-h-colleges">
+            {st.colleges.map((c) => (
+              <li key={c.domain}>
+                <span>
+                  <b>{c.name}</b> <span className="jm-muted">{c.domain}</span>
+                </span>
+                <button type="button" className="btn btn-ghost jm-remove" onClick={() => removeCollege(c.domain)} aria-label={`Remove ${c.name}`}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          {st.colleges.length < MAX_COLLEGES && (
+            <>
+              <div className="jm-picks" aria-label="Add a college">
+                {COLLEGE_PICKS.filter((c) => !st.colleges.some((x) => x.domain === c.domain)).map((c) => (
+                  <button key={c.domain} type="button" className="btn btn-secondary jm-pick" onClick={() => addCollege({ ...c })}>
+                    + {c.name}
+                  </button>
+                ))}
+              </div>
+              <div className="jm-college">
+                <div>
+                  <label className="jm-label" htmlFor="jm-new-name">
+                    Another college
+                  </label>
+                  <input id="jm-new-name" className="input" value={newName} placeholder="e.g. Seminole State College" onChange={(e) => setNewName(e.target.value)} />
+                </div>
+                <div>
+                  <label className="jm-label" htmlFor="jm-new-domain">
+                    Its website
+                  </label>
+                  <input id="jm-new-domain" className="input" value={newDomain} placeholder="e.g. seminolestate.edu" inputMode="url" onChange={(e) => setNewDomain(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTyped()} />
+                </div>
+                <div style={{ alignSelf: "end" }}>
+                  <button type="button" className="btn btn-secondary" onClick={addTyped} disabled={!newDomain.trim()}>
+                    Add
+                  </button>
+                </div>
+              </div>
+              {collegeError && <p className="jm-warn" role="status">{collegeError}</p>}
+            </>
+          )}
+          {blocked.length > 0 && (
             <p className="jm-warn" role="status">
-              On this site we can only search mdc.edu. Go back to change the college, or paste your own Claude key in <a href="/settings">Setup</a>.
+              On this site we can only search college websites ending in .edu. To search {blocked.map((c) => c.domain).join(", ")}, remove it or paste your own Claude key in <a href="/settings">Setup</a>.
             </p>
           )}
           {notConnected}
           {errorBox}
           <div className="va-btn-row">
-            <BlueprintButton onClick={runCourses} disabled={!live || !validSkills.length || !domainOk}>
-              Find matching courses at {st.college.name}
+            <BlueprintButton onClick={() => runCourses()} disabled={!live || !validSkills.length || !domainOk}>
+              {st.colleges.length === 1 ? `Find matching courses at ${st.colleges[0].name}` : `Find matching courses at ${st.colleges.length} colleges`}
             </BlueprintButton>
             <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "job" })}>
-              Back to the job
+              Back
             </button>
-            {st.findings && (
+            {st.findings.length > 0 && (
               <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "results" })}>
                 See the last results
               </button>
             )}
           </div>
-          <p className="jm-muted">Searching takes one to three minutes. We only look at {st.college.domain} and Florida's course numbering site (flscns.fldoe.org).</p>
+          <p className="jm-muted">Each college takes one to three minutes; we search two at a time.</p>
         </section>
       )}
 
-      {st.step === "results" && <Results busy={busy} progress={progress} elapsed={elapsed} error={errorBox} notConnected={notConnected} working={working} onRetry={runCourses} onDraft={runDraft} onCsv={downloadCsv} onDocx={downloadDocx} />}
+      {st.step === "results" && (
+        <Results busy={busy} runs={runs} elapsed={elapsed} error={errorBox} notConnected={notConnected} working={working} onRetry={runCourses} onDraft={runDraft} onCsv={downloadCsv} onDocx={downloadDocx} />
+      )}
 
       <div className="jm-foot">
         <button
           type="button"
           className="btn btn-ghost"
           onClick={() => {
-            if (window.confirm("Start over with a new job? This clears the skills and results.")) {
+            if (window.confirm("Start over? This clears the text, the skills and the results.")) {
               stop();
               st.reset();
               setError("");
             }
           }}
         >
-          Start over with a new job
+          Start over
         </button>
       </div>
     </div>
@@ -365,7 +463,7 @@ export default function JobMatch() {
 
 function Results({
   busy,
-  progress,
+  runs,
   elapsed,
   error,
   notConnected,
@@ -376,83 +474,227 @@ function Results({
   onDocx,
 }: {
   busy: Busy;
-  progress: SearchProgress | null;
+  runs: Record<string, CollegeRun>;
   elapsed: number;
   error: React.ReactNode;
   notConnected: React.ReactNode;
   working: (label: string) => React.ReactNode;
-  onRetry: () => void;
+  onRetry: (only?: College[]) => void;
   onDraft: () => void;
   onCsv: () => void;
   onDocx: () => void;
 }) {
   const st = useJobs();
-  const f = st.findings;
-  const sum = summarize(st.skills, f);
-  const courses = orderedCourses(f);
-  const skillName = (id: string) => st.skills.find((s) => s.id === id)?.name ?? "";
+  const many = st.colleges.length > 1;
+  const college = st.colleges.find((c) => c.domain === st.activeCollege) ?? (many ? null : st.colleges[0] ?? null);
+  const f = college ? st.findings.find((x) => x.college.domain === college.domain) ?? null : null;
+  const req = REQ_LABEL[st.sourceKind];
+  const searching = busy === "courses";
+  const failed = st.colleges.filter((c) => runs[c.domain]?.status === "error");
 
-  if (busy === "courses") {
+  const status = (searching || failed.length > 0) && (
+    <Blueprint className="jm-progress">
+      {searching && working(`Looking for courses at ${st.colleges.length === 1 ? st.colleges[0].name : `${st.colleges.length} colleges`}…`)}
+      <ul className="jm-runs">
+        {st.colleges.map((c) => {
+          const r = runs[c.domain];
+          if (!r) return null;
+          return (
+            <li key={c.domain}>
+              <b>{c.name}</b>{" "}
+              {r.status === "searching" ? (
+                <span className="jm-muted">
+                  {r.progress ? `${r.progress.message} (${r.progress.searches} search${r.progress.searches === 1 ? "" : "es"}, ${r.progress.pages} page${r.progress.pages === 1 ? "" : "s"})` : "Waiting its turn…"}
+                </span>
+              ) : r.status === "done" ? (
+                <span>✓ done</span>
+              ) : (
+                <span className="jm-error-inline">
+                  {r.error}{" "}
+                  {!searching && (
+                    <button type="button" className="btn btn-ghost" onClick={() => onRetry([c])}>
+                      Try {c.name} again
+                    </button>
+                  )}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {searching && <p className="jm-muted" style={{ margin: "10px 0 0" }}>Each college usually takes one to three minutes{elapsed > 240 ? "; it's taking longer than usual, but it's still working" : ""}.</p>}
+    </Blueprint>
+  );
+
+  if (!st.findings.length) {
     return (
       <section className="va-stack" style={{ gap: 14 }} aria-labelledby="jm-h-search">
         <h4 id="jm-h-search" className="jm-q">
-          Looking for courses at {st.college.name}
+          {searching ? "Looking for courses" : "Find matching courses"}
         </h4>
-        <Blueprint className="jm-progress">
-          {working(progress?.message ?? `Searching ${st.college.domain} for courses…`)}
-          <p className="jm-muted" style={{ margin: "10px 0 0" }}>
-            {progress ? `${progress.searches} search${progress.searches === 1 ? "" : "es"} so far, ${progress.pages} page${progress.pages === 1 ? "" : "s"} found. ` : ""}
-            This usually takes one to three minutes{elapsed > 180 ? "; it's taking longer than usual, but it's still working" : ""}.
-          </p>
-        </Blueprint>
-      </section>
-    );
-  }
-
-  if (!f) {
-    return (
-      <section className="va-stack" style={{ gap: 14 }}>
-        <h4 className="jm-q">Find matching courses</h4>
+        {status}
         {error}
         {notConnected}
-        <div className="va-btn-row">
-          <BlueprintButton onClick={onRetry} disabled={!canSearchDomain(st.college.domain) || !st.skills.length}>
-            {error ? "Try again" : `Search ${st.college.domain}`}
-          </BlueprintButton>
-          <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "skills" })}>
-            Back to the skills
-          </button>
-        </div>
+        {!searching && (
+          <div className="va-btn-row">
+            <BlueprintButton onClick={() => onRetry()} disabled={!st.colleges.length || st.colleges.some((c) => !canSearchDomain(c.domain)) || !st.skills.length}>
+              {error || failed.length ? "Try again" : "Search"}
+            </BlueprintButton>
+            <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "skills" })}>
+              Back to the skills
+            </button>
+          </div>
+        )}
       </section>
     );
   }
 
+  const tabs = many && (
+    <div className="jm-tabs" role="tablist" aria-label="Colleges">
+      <button type="button" role="tab" aria-selected={!college} className={!college ? "is-on" : ""} onClick={() => st.set({ activeCollege: "" })}>
+        All colleges
+      </button>
+      {st.colleges.map((c) => {
+        const has = st.findings.some((x) => x.college.domain === c.domain);
+        return (
+          <button key={c.domain} type="button" role="tab" aria-selected={college?.domain === c.domain} className={college?.domain === c.domain ? "is-on" : ""} disabled={!has} onClick={() => st.set({ activeCollege: c.domain })}>
+            {c.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const header = (
+    <Blueprint className="jm-summary">
+      <div className="va-kicker">
+        {st.jobTitle || "These skills"}
+        {st.employer ? ` · ${st.employer}` : ""} · {st.colleges.map((c) => c.name).join(", ")}
+      </div>
+      <h4 id="jm-h-results" className="jm-sentence">
+        {acrossSentence(st.skills, st.findings)}
+      </h4>
+      <div className="va-btn-row" style={{ marginTop: 14 }}>
+        <BlueprintButton onClick={onDocx} disabled={searching}>
+          Download Word report
+        </BlueprintButton>
+        <button type="button" className="btn btn-secondary" onClick={onCsv} disabled={searching}>
+          Download table (CSV)
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "skills" })} disabled={searching}>
+          Edit skills or colleges
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => onRetry()} disabled={!!busy}>
+          Search again
+        </button>
+      </div>
+    </Blueprint>
+  );
+
+  if (!college) {
+    const gapsAll = gapsEverywhere(st.skills, st.findings);
+    return (
+      <section className="va-stack" style={{ gap: 18 }} aria-labelledby="jm-h-results">
+        {header}
+        {status}
+        {error}
+        {tabs}
+        <h5 className="jm-h5">Which courses teach each skill</h5>
+        <p className="jm-muted" style={{ marginTop: -6 }}>
+          <span className="jm-mark is-strong">● Strong</span>: a course outcome teaches the skill directly. <span className="jm-mark is-partial">◐ Partial</span>: it touches the skill or covers part of it. Choose a college above
+          for its courses, outcomes and source pages.
+        </p>
+        <div className="va-table-scroll">
+          <table className="jm-matrix jm-across">
+            <thead>
+              <tr>
+                <th scope="col">Skill</th>
+                {st.findings.map((x) => (
+                  <th key={x.college.domain} scope="col">
+                    <button type="button" className="jm-linkbtn" onClick={() => st.set({ activeCollege: x.college.domain })}>
+                      {x.college.name}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {st.skills.map((s) => (
+                <tr key={s.id} className={gapsAll.includes(s) ? "is-gap" : undefined}>
+                  <th scope="row">
+                    {s.name}
+                    {!s.required && <span className="jm-muted"> · {req[1].toLowerCase()}</span>}
+                  </th>
+                  {st.findings.map((x) => {
+                    const cs = coursesFor(x, s.id);
+                    return (
+                      <td key={x.college.domain}>
+                        {cs.length ? (
+                          <ul className="jm-cell-courses">
+                            {cs.map((c) => (
+                              <li key={c.courseId} title={c.label}>
+                                <span className={`jm-mark is-${c.level}`} aria-label={LEVEL_TEXT[c.level]}>
+                                  {c.level === "strong" ? "●" : "◐"}
+                                </span>{" "}
+                                {c.code}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <LevelMark level="none" />
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {gapsAll.length > 0 && (
+          <Blueprint className="jm-gapbox">
+            <h5 className="jm-h5" style={{ marginTop: 0 }}>
+              {gapsAll.length === 1 ? "1 skill isn't taught at any of these colleges" : `${gapsAll.length} skills aren't taught at any of these colleges`}
+            </h5>
+            <ul className="jm-gaplist">
+              {gapsAll.map((g) => (
+                <li key={g.id}>
+                  <b>{g.name}</b>
+                  {g.description && <span className="jm-muted"> — {g.description}</span>}
+                </li>
+              ))}
+            </ul>
+            {busy === "draft" ? (
+              working("Drafting a course for the gaps…")
+            ) : (
+              <div className="va-btn-row">
+                <BlueprintButton onClick={onDraft} disabled={!!busy}>
+                  {st.draft ? "Draft it again" : "Define a course for the gaps"}
+                </BlueprintButton>
+              </div>
+            )}
+          </Blueprint>
+        )}
+        {st.draft && <DraftCard />}
+      </section>
+    );
+  }
+
+  if (!f) return <section className="va-stack">{header}{status}{tabs}</section>;
+  const sum = summarize(st.skills, f);
+  const courses = orderedCourses(f);
+  const skillName = (id: string) => st.skills.find((s) => s.id === id)?.name ?? "";
   const gaps = sum.gaps;
   return (
     <section className="va-stack" style={{ gap: 18 }} aria-labelledby="jm-h-results">
-      <Blueprint className="jm-summary">
-        <div className="va-kicker">{st.jobTitle || "This job"}{st.employer ? ` · ${st.employer}` : ""} · {st.college.name}</div>
-        <h4 id="jm-h-results" className="jm-sentence">{sum.sentence}</h4>
-        {gaps.length > 0 && (
-          <p className="jm-gaps-line">
-            <b>Gaps:</b> {gaps.map((g) => g.name).join(", ")}
-          </p>
-        )}
-        {f.notes && <p className="jm-muted" style={{ margin: "6px 0 0" }}>{f.notes}</p>}
-        <div className="va-btn-row" style={{ marginTop: 14 }}>
-          <BlueprintButton onClick={onDocx}>Download Word report</BlueprintButton>
-          <button type="button" className="btn btn-secondary" onClick={onCsv}>
-            Download matrix (CSV)
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "skills" })}>
-            Edit the skills
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onRetry} disabled={!!busy}>
-            Search again
-          </button>
-        </div>
-      </Blueprint>
+      {header}
+      {status}
       {error}
+      {tabs}
+      <p className="jm-lede" style={{ margin: 0 }}>
+        <b>{college.name}:</b> {sum.sentence}
+        {f.notes && <span className="jm-muted"> {f.notes}</span>}
+      </p>
 
       {courses.length === 0 ? (
         <p className="jm-lede">No courses with a source page were found for these skills. Try searching again, or define a new course for the gaps below.</p>
@@ -550,27 +792,7 @@ function Results({
         </Blueprint>
       )}
 
-      {st.draft && (
-        <Blueprint className="jm-draft" id="jm-draft">
-          <div className="jm-card-head">
-            <Pill gate="watch">Proposal · not an approved {st.draft.kind}</Pill>
-          </div>
-          <h5 className="jm-h5">{st.draft.title}</h5>
-          <p>{st.draft.description}</p>
-          <h6>Learning outcomes</h6>
-          <ol className="jm-outcomes">
-            {st.draft.outcomes.map((o, i) => (
-              <li key={i}>
-                {o.text}
-                {o.skillIds.length > 0 && <span className="jm-tags">{o.skillIds.map((id) => <span key={id} className="jm-tag">{skillName(id)}</span>)}</span>}
-              </li>
-            ))}
-          </ol>
-          <h6>Suggested assessment: {st.draft.assessment.title}</h6>
-          <p>{st.draft.assessment.description}</p>
-          <p className="jm-muted">{st.draft.rationale}</p>
-        </Blueprint>
-      )}
+      {st.draft && <DraftCard />}
 
       {courses.length > 0 && (
         <>
@@ -645,5 +867,34 @@ function Results({
         </details>
       )}
     </section>
+  );
+}
+
+function DraftCard() {
+  const st = useJobs();
+  if (!st.draft) return null;
+  const skillName = (id: string) => st.skills.find((s) => s.id === id)?.name ?? "";
+  return (
+
+        <Blueprint className="jm-draft" id="jm-draft">
+          <div className="jm-card-head">
+            <Pill gate="watch">Proposal · not an approved {st.draft.kind}</Pill>
+          </div>
+          <h5 className="jm-h5">{st.draft.title}</h5>
+          <p>{st.draft.description}</p>
+          <h6>Learning outcomes</h6>
+          <ol className="jm-outcomes">
+            {st.draft.outcomes.map((o, i) => (
+              <li key={i}>
+                {o.text}
+                {o.skillIds.length > 0 && <span className="jm-tags">{o.skillIds.map((id) => <span key={id} className="jm-tag">{skillName(id)}</span>)}</span>}
+              </li>
+            ))}
+          </ol>
+          <h6>Suggested assessment: {st.draft.assessment.title}</h6>
+          <p>{st.draft.assessment.description}</p>
+          <p className="jm-muted">{st.draft.rationale}</p>
+        </Blueprint>
+      
   );
 }

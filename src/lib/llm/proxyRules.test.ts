@@ -78,12 +78,17 @@ describe("proxy tool rules", () => {
     expect(checkDomainEntry("mdc.edu")).toBeNull();
     expect(checkDomainEntry("www.mdc.edu")).toBeNull();
     expect(checkDomainEntry("flscns.fldoe.org/cns")).toBeNull();
-    for (const bad of ["notmdc.edu", "mdc.edu.evil.com", "https://mdc.edu", "*.mdc.edu", "mdc.edu?x=1", "MDC.EDU ", "", "edu", "mdc.edu/a b"]) {
+    for (const bad of ["mdc.edu.evil.com", "example.com", "fldoe.org.evil.com", "https://mdc.edu", "*.mdc.edu", "mdc.edu?x=1", "MDC.EDU ", "", "edu", "mdc.edu/a b"]) {
       expect(checkDomainEntry(bad), bad).not.toBeNull();
     }
     expect(checkDomainEntry(42)).not.toBeNull();
     expect(isAllowedHost("catalog.mdc.edu")).toBe(true);
-    expect(isAllowedHost("xmdc.edu")).toBe(false);
+    expect(isAllowedHost("valenciacollege.edu")).toBe(true);
+    expect(isAllowedHost("catalog.broward.edu")).toBe(true);
+    expect(isAllowedHost("edu")).toBe(false);
+    expect(isAllowedHost("evil.com")).toBe(false);
+    expect(isAllowedHost("edu.evil.com")).toBe(false);
+    expect(isAllowedHost("xfldoe.org")).toBe(false);
   });
 
   it("requires direct calls and rejects extra fields", () => {

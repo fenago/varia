@@ -1,5 +1,6 @@
-import { codeInText, indexSources, matrixCsv, normalizeUrl, sameCode, sanitizeFindings, skillCoverage, summarize, csvCell, type RawFindings } from "./coverage";
+import { acrossSentence, collegesCsv, gapsEverywhere, codeInText, indexSources, matrixCsv, normalizeUrl, sameCode, sanitizeFindings, skillCoverage, summarize, csvCell, type RawFindings } from "./coverage";
 import { normalizeDomain, researchTools } from "./tools";
+import { migrateJobs } from "./store";
 import type { Findings, JobSkill } from "./types";
 
 const college = { name: "Miami Dade College", domain: "mdc.edu" };
@@ -168,5 +169,41 @@ describe("helpers", () => {
     expect(search).toMatchObject({ type: "web_search_20260209", allowed_domains: ["mdc.edu", "flscns.fldoe.org"], allowed_callers: ["direct"] });
     expect(fetch).toMatchObject({ type: "web_fetch_20260209", allowed_callers: ["direct"] });
     expect(researchTools("claude-haiku-4-5", "mdc.edu")[0].type).toBe("web_search_20250305");
+  });
+});
+
+describe("across colleges", () => {
+  const two = (domain: string, name: string, matches: { skillId: string; level: "strong" | "partial" }[]): Findings => ({
+    courses: [{ id: "c1", code: `${domain.slice(0, 3).toUpperCase()} 1000`, title: "Course", description: "", outcomes: [], outcomesFound: false, sources: [{ url: `https://${domain}/c`, title: "" }], codeSeenInSource: true, note: "" }],
+    matches: matches.map((m) => ({ ...m, courseId: "c1", evidence: "", why: "" })),
+    searches: [],
+    dropped: [],
+    notes: "",
+    searchedAt: "2026-12-01T00:00:00Z",
+    college: { name, domain },
+  });
+  const a = two("mdc.edu", "Miami Dade College", [{ skillId: "s1", level: "strong" }]);
+  const b = two("broward.edu", "Broward College", [{ skillId: "s2", level: "partial" }]);
+
+  it("a gap is a skill no searched college teaches", () => {
+    expect(gapsEverywhere(skills, [a, b]).map((s) => s.id)).toEqual(["s3", "s4"]);
+    expect(acrossSentence(skills, [a, b])).toBe("2 of 4 skills are taught at one or more of the 2 colleges; 2 gaps everywhere.");
+    expect(acrossSentence(skills, [a])).toBe(summarize(skills, a).sentence);
+  });
+
+  it("CSV lists each college's courses per skill, then each college's matrix", () => {
+    const csv = collegesCsv(skills, [a, b]);
+    expect(csv.split("\r\n")[0]).toBe("Skill,Kind,Required or supporting,Miami Dade College,Broward College");
+    expect(csv).toContain("SQL queries,Technical,Required,MDC 1000 Course (Strong),Gap");
+    expect(csv).toContain("Excel pivot tables,Technical,Required,Gap,BRO 1000 Course (Partial)");
+    expect(csv).toContain("\r\nBroward College\r\nSkill,");
+  });
+
+  it("a v1 saved page (one college, one result) opens as v2", () => {
+    const v2 = migrateJobs({ step: "results", college: { name: "Broward College", domain: "broward.edu" }, jobText: "x", jobTitle: "", employer: "", skills, findings: b, draft: null }, 1);
+    expect(v2.colleges).toEqual([{ name: "Broward College", domain: "broward.edu" }]);
+    expect(v2.findings).toEqual([b]);
+    expect(v2.sourceKind).toBe("job");
+    expect((v2 as unknown as Record<string, unknown>).college).toBeUndefined();
   });
 });

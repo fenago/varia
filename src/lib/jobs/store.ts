@@ -2,20 +2,32 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_COLLEGE } from "./sample";
-import type { JobMatchState } from "./types";
+import type { College, Findings, JobMatchState } from "./types";
 
 export const JOBS_STORE_KEY = "varia.jobs.v1";
 
 export const EMPTY_JOB: JobMatchState = {
   step: "job",
-  college: { ...DEFAULT_COLLEGE },
+  sourceKind: "job",
+  colleges: [{ ...DEFAULT_COLLEGE }],
+  activeCollege: DEFAULT_COLLEGE.domain,
   jobText: "",
   jobTitle: "",
   employer: "",
   skills: [],
-  findings: null,
+  findings: [],
   draft: null,
 };
+
+/** v1 kept one college and one result; v2 keeps several. */
+export function migrateJobs(old: unknown, version: number): JobMatchState {
+  const o = (old ?? {}) as Record<string, unknown>;
+  if (version >= 2) return { ...EMPTY_JOB, ...(o as Partial<JobMatchState>) };
+  const college = (o.college as College | undefined) ?? { ...DEFAULT_COLLEGE };
+  const f = o.findings as Findings | null | undefined;
+  const { college: _c, ...rest } = o;
+  return { ...EMPTY_JOB, ...(rest as Partial<JobMatchState>), sourceKind: "job", colleges: [college], activeCollege: college.domain, findings: f ? [f] : [] };
+}
 
 interface JobStore extends JobMatchState {
   set: (patch: Partial<JobMatchState>) => void;
@@ -39,8 +51,8 @@ export const useJobs = create<JobStore>()(
     (set) => ({
       ...EMPTY_JOB,
       set: (patch) => set(patch),
-      reset: () => set({ ...EMPTY_JOB, college: { ...EMPTY_JOB.college } }),
+      reset: () => set({ ...EMPTY_JOB, colleges: EMPTY_JOB.colleges.map((c) => ({ ...c })) }),
     }),
-    { name: JOBS_STORE_KEY, version: 1, storage: safeStorage, partialize: ({ set: _s, reset: _r, ...rest }) => rest },
+    { name: JOBS_STORE_KEY, version: 2, migrate: migrateJobs as never, storage: safeStorage, partialize: ({ set: _s, reset: _r, ...rest }) => rest },
   ),
 );
