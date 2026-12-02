@@ -114,3 +114,9 @@
   .jm-college, .jm-college:has(> div:nth-child(3)) { grid-template-columns: 1fr; }
   .jm-seg { width: 100%; flex-direction: column; }
 }
+.jm-examples { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--color-divider); background: var(--color-accent-100); }
+.jm-example-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.jm-example { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; border: 1.5px solid var(--color-divider); background: var(--color-card, var(--color-bg)); color: var(--color-text); font: inherit; font-size: 14.5px; cursor: pointer; min-height: 44px; }
+.jm-example b { font-family: var(--font-heading); font-size: 19px; color: var(--color-accent-900); }
+.jm-example:hover:not(:disabled), .jm-example:focus-visible { border-color: var(--color-accent-700); }
+.jm-example:disabled { opacity: .55; cursor: default; }

@@ -12,7 +12,7 @@ import { useSettings } from "@lib/store/settings";
 import { parseFiles } from "@lib/ingest";
 import { downloadBlob } from "@lib/release/versionsZip";
 import { useJobs } from "@lib/jobs/store";
-import { SAMPLE_JOB, SAMPLE_PROBLEM, COLLEGE_PICKS, MAX_COLLEGES } from "@lib/jobs/sample";
+import { SAMPLE_JOB, SAMPLE_MARKETING, COLLEGE_PICKS, MAX_COLLEGES } from "@lib/jobs/sample";
 import { normalizeDomain } from "@lib/jobs/tools";
 import { acrossSentence, cellLevel, collegesCsv, courseLabel, coursesFor, fileStem, gapsEverywhere, orderedCourses, skillCoverage, summarize } from "@lib/jobs/coverage";
 import { canSearchDomain, draftCourse, extractSkills, findCoursesAt, friendlyError, gapSkills, SOURCE_TEXT, type SearchProgress } from "@lib/jobs/claude";
@@ -47,6 +47,13 @@ function examText(e: Exam): string {
   return [e.title, e.course, e.instructions, ...e.questions.map((q, i) => [`${i + 1}. ${q.stem}`, ...(q.choices ?? []).map((c, k) => `   ${L[k]}. ${c.text}`), ...(q.pairs ?? []).map((p) => `   ${p.left} — ${p.right}`)].join("\n"))].filter(Boolean).join("\n\n");
 }
 
+/** One-click examples: a source, the colleges to search, and everything else runs on its own. */
+const EXAMPLES: { id: string; title: string; what: string; kind: SourceKind; text: () => string; colleges: string[] }[] = [
+  { id: "nursing", title: "Nursing", what: "A nursing midterm test", kind: "exam", text: () => examText(SAMPLE_EXAMS.find((e) => e.id === "nursing")!.exam), colleges: ["mdc.edu", "broward.edu"] },
+  { id: "data", title: "Data Analytics", what: "A junior data analyst job posting", kind: "job", text: () => SAMPLE_JOB, colleges: ["mdc.edu", "valenciacollege.edu"] },
+  { id: "marketing", title: "Marketing", what: "A marketing class project: a café launch plan", kind: "problem", text: () => SAMPLE_MARKETING, colleges: ["mdc.edu", "fiu.edu"] },
+];
+
 type CollegeRun = { status: "searching"; progress: SearchProgress | null } | { status: "done" } | { status: "error"; error: string };
 
 function LevelMark({ level }: { level: CoverageLevel }) {
@@ -77,6 +84,7 @@ export default function JobMatch() {
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
   const [runs, setRuns] = useState<Record<string, CollegeRun>>({});
+  const [exampleRunning, setExampleRunning] = useState("");
   const [newName, setNewName] = useState("");
   const [newDomain, setNewDomain] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -122,19 +130,34 @@ export default function JobMatch() {
     }
   }
 
-  async function runSkills() {
+  async function runSkills(): Promise<boolean> {
     const signal = begin("skills");
+    const { jobText, sourceKind } = useJobs.getState();
     try {
-      const r = await extractSkills(st.jobText, signal, st.sourceKind);
+      const r = await extractSkills(jobText, signal, sourceKind);
       st.set({ jobTitle: r.jobTitle, employer: r.employer, skills: r.skills, findings: [], draft: null, step: "skills" });
+      return true;
     } catch (e) {
       setError(friendlyError(e));
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
+  async function runExample(ex: (typeof EXAMPLES)[number]) {
+    const colleges = ex.colleges.map((d) => ({ ...COLLEGE_PICKS.find((c) => c.domain === d)! }));
+    st.set({ step: "job", sourceKind: ex.kind, jobText: ex.text(), colleges, activeCollege: "", skills: [], findings: [], draft: null, jobTitle: "", employer: "" });
+    setExampleRunning(ex.title);
+    try {
+      if (await runSkills()) await runCourses();
+    } finally {
+      setExampleRunning("");
+    }
+  }
+
   async function runCourses(only?: College[]) {
+    const st = useJobs.getState();
     const targets = only ?? st.colleges;
     const keep = only ? st.findings.filter((f) => !targets.some((c) => c.domain === f.college.domain)) : [];
     st.set({ step: "results", findings: keep, draft: null, activeCollege: targets.length === 1 && only ? targets[0].domain : st.colleges.length > 1 ? "" : st.colleges[0]?.domain ?? "" });
@@ -264,8 +287,28 @@ export default function JobMatch() {
 
       {st.step === "job" && (
         <section className="va-stack" style={{ gap: 16 }} aria-labelledby="jm-h-job">
+          <div className="jm-examples" aria-labelledby="jm-h-ex">
+            <h4 id="jm-h-ex" className="jm-h5" style={{ margin: 0 }}>
+              Try an example: one click runs it all
+            </h4>
+            <div className="jm-example-grid">
+              {EXAMPLES.map((ex) => (
+                <button key={ex.id} type="button" className="jm-example" disabled={!live || !!busy} onClick={() => runExample(ex)}>
+                  <b>{ex.title}</b>
+                  <span>{ex.what}</span>
+                  <span className="jm-muted">Courses at {ex.colleges.map((d) => COLLEGE_PICKS.find((c) => c.domain === d)!.name).join(" and ")}</span>
+                </button>
+              ))}
+            </div>
+            {exampleRunning && busy === "skills" ? (
+              working(`${exampleRunning} example: reading ${src.the} and listing the skills it takes…`)
+            ) : (
+              <p className="jm-muted" style={{ margin: 0 }}>Takes two to four minutes. You'll see the skills, then each college being searched, then the results.</p>
+            )}
+            {exampleRunning ? null : errorBox}
+          </div>
           <h4 id="jm-h-job" className="jm-q">
-            What are you starting from?
+            Or start from your own
           </h4>
           <div className="jm-seg" role="radiogroup" aria-label="What are you starting from?">
             {SOURCES.map((o) => (
@@ -280,16 +323,6 @@ export default function JobMatch() {
             accept={st.sourceKind === "exam" ? ".docx,.pdf,.txt,.md,.zip" : ".docx,.pdf,.txt,.md"}
             onFiles={onFiles}
             disabled={!!busy}
-            actions={
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={!!busy}
-                onClick={() => st.set({ jobText: st.sourceKind === "job" ? SAMPLE_JOB : st.sourceKind === "exam" ? examText(SAMPLE_EXAMS[1].exam) : SAMPLE_PROBLEM })}
-              >
-                Try a sample {st.sourceKind === "job" ? "job" : st.sourceKind === "exam" ? "test" : "problem"}
-              </button>
-            }
           />
           <label className="jm-label" htmlFor="jm-text">
             {src.noun[0].toUpperCase() + src.noun.slice(1)}
@@ -306,7 +339,7 @@ export default function JobMatch() {
           {errorBox}
           {busy === "reading" ? (
             working("Reading the file…")
-          ) : busy === "skills" ? (
+          ) : busy === "skills" && !exampleRunning ? (
             working(`Reading ${src.the} and listing the skills it takes…`)
           ) : (
             <div className="va-btn-row">

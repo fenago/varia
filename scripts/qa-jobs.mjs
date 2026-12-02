@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 import { mkdirSync, readFileSync } from "node:fs";
 import { unzipSync, strFromU8 } from "fflate";
 
+const SAMPLE_TEXT = "Junior Data Analyst at a fictional freight company. Required: SQL (SELECT, JOIN, GROUP BY), Excel pivot tables. Preferred: Power BI, bilingual English/Spanish.";
 const BASE = process.argv[2] || "http://localhost:5199";
 const OUT = process.argv[3] || "qa/jobs";
 mkdirSync(OUT, { recursive: true });
@@ -103,10 +104,10 @@ await page.route("**/api/anthropic/**", async (r) => {
 await page.goto(`${BASE}/jobs`, { waitUntil: "networkidle" });
 await page.evaluate(() => localStorage.removeItem("varia.jobs.v1"));
 await page.reload({ waitUntil: "networkidle" });
-ok(await page.getByRole("heading", { name: "What are you starting from?" }).isVisible(), "step 1 heading");
+ok(await page.getByRole("heading", { name: "Or start from your own" }).isVisible(), "step 1 heading");
 ok(await page.getByRole("radio", { name: "A job description" }).isChecked(), "job is the default source");
-await page.getByRole("button", { name: "Try a sample job" }).click();
-ok((await page.locator("#jm-text").inputValue()).includes("fictional"), "sample job loaded");
+ok((await page.locator(".jm-example").count()) === 3, "three one-click examples");
+await page.locator("#jm-text").fill(SAMPLE_TEXT);
 await page.screenshot({ path: `${OUT}/1-job.png`, fullPage: true });
 await page.getByRole("button", { name: "Find the skills" }).click();
 await page.getByRole("heading", { name: "Are these the skills the job needs?" }).waitFor({ timeout: 15000 });
@@ -170,8 +171,7 @@ await page.setViewportSize({ width: 1440, height: 1000 });
 await page.evaluate(() => localStorage.removeItem("varia.jobs.v1"));
 await page.reload({ waitUntil: "networkidle" });
 await page.getByRole("radio", { name: "A test or exam" }).check();
-await page.getByRole("button", { name: "Try a sample test" }).click();
-ok((await page.locator("#jm-text").inputValue()).length > 200, "sample test loaded");
+await page.locator("#jm-text").fill(SAMPLE_TEXT);
 await page.getByRole("button", { name: "Find the skills" }).click();
 await page.getByRole("heading", { name: "Are these the skills the test assesses?" }).waitFor({ timeout: 15000 });
 ok(calls.some((c) => JSON.stringify(c.system ?? "").includes("read a test")), "test prompt used");
@@ -199,6 +199,20 @@ await page.waitForTimeout(300);
 const overflow2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 ok(overflow2 <= 1 && (await page.locator(".jm-across").isVisible()), `phone: all-colleges table scrolls inside its box (${overflow2}px)`);
 await page.screenshot({ path: `${OUT}/8-phone-all.png`, fullPage: true });
+
+// One-click example runs all the way to results.
+await page.setViewportSize({ width: 1440, height: 1000 });
+await page.evaluate(() => localStorage.removeItem("varia.jobs.v1"));
+await page.reload({ waitUntil: "networkidle" });
+const before2 = calls.length;
+await page.getByRole("button", { name: /^Marketing/ }).click();
+await page.locator(".jm-across").waitFor({ timeout: 30000 });
+await page.waitForFunction(() => !document.querySelector(".jm-spinner"), null, { timeout: 30000 });
+const exCalls = calls.slice(before2);
+ok(exCalls.some((c) => JSON.stringify(c.system ?? "").includes("read a problem")), "marketing example read as a problem");
+const exDomains = new Set(exCalls.filter((c) => c.tools).map((c) => c.tools[0].allowed_domains[0]));
+ok(exDomains.has("mdc.edu") && exDomains.has("fiu.edu"), `marketing example searched MDC and FIU (${[...exDomains]})`);
+await page.screenshot({ path: `${OUT}/9-example-results.png`, fullPage: true });
 
 ok(!errors.length, `page errors: ${errors.join("; ")}`);
 console.log("PASS jobs:", sentence, "· calls:", calls.length, "·", csvDl.suggestedFilename(), docDl.suggestedFilename());

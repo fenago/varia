@@ -61,3 +61,23 @@ You are given a spreadsheet (shipments.xlsx) with one row per shipment: carrier,
 5. Write a one-page memo to the operations manager: what you found, how sure you are, and two recommendations with their expected cost and benefit.
 
 You will be graded on accuracy of the analysis, soundness of the statistical reasoning, clarity of the chart, and how actionable and plain the memo is.`;
+
+/** "Marketing" example: an invented class project. The business is fictional. */
+export const SAMPLE_MARKETING = `Project: Launch plan for a neighborhood café (Principles of Marketing, final project)
+
+Brisa Café (a fictional business) is opening a second location in Little Havana, Miami, next to its original café in Wynwood. The owner has a launch budget of $6,000 for the first three months and wants 400 new loyalty-app sign-ups and weekday lunch sales of $1,800 a day by the end of month three.
+
+You receive: last year's sales by day part for the Wynwood café, a short customer survey (212 responses, in English and Spanish), the café's Instagram and Google Business Profile statistics, and a list of four competitors within a mile.
+
+Your team will:
+1. Analyze the market: describe the Little Havana customer segments using the survey and public census data, and compare Brisa with the four competitors (price, product, location, online reviews).
+2. Choose a target segment and write a positioning statement. Explain why this segment, with evidence.
+3. Set three SMART objectives tied to the owner's goals.
+4. Build the marketing mix: product and menu adjustments, pricing for a lunch offer, and the promotion plan across social media, Google Business Profile, email/loyalty app and one local partnership. Include a bilingual sample post and a sample email.
+5. Allocate the $6,000 budget across channels in a table and justify each line.
+6. Define the metrics you will track weekly (e.g. cost per sign-up, conversion rate, average ticket) and how you will decide to change course at the end of month one.
+7. Present the plan to the owner in 10 minutes, with slides a non-marketer can follow.
+
+Graded on: quality of the market analysis, clarity of the positioning, whether objectives are measurable, coherence of the mix with the segment, realism of the budget, the measurement plan, and the professional quality of the writing and presentation.
+
+This project is an invented example for trying VARIA. Brisa Café is not a real business.`;
