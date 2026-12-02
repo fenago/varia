@@ -1,0 +1,121 @@
+/* Project-based learning page (/pbl). Self-contained: only va-pbl-* classes.
+   Colours come from tokens.css so light and dark themes both work. */
+
+.va-pbl-cite { font-size: 0.72em; vertical-align: super; line-height: 0; margin-left: 1px; white-space: nowrap; }
+.va-pbl-cite a { color: var(--color-accent-700); text-decoration: none; }
+.va-pbl-cite a:hover { text-decoration: underline; }
+.va-dark .va-pbl-cite a { color: #b7c6d6; }
+
+.va-pbl-summary { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.va-pbl-summary li { border-top: 1px solid rgba(255, 255, 255, .18); padding-top: 12px; font-size: 15.5px; line-height: 1.5; color: #d5e0ea; }
+.va-pbl-summary strong { display: block; color: #fff; font-family: var(--font-heading); font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+@media (max-width: 900px) { .va-pbl-summary { grid-template-columns: minmax(0, 1fr); } }
+
+.va-pbl-toc { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; font-size: 14.5px; }
+.va-pbl-toc a { color: #d5e0ea; }
+
+.va-pbl-section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.va-pbl-section > header { border-left: 3px solid var(--color-accent); padding: 4px 0 4px 14px; }
+.va-pbl-section > header p { margin: 6px 0 0; font-size: 15px; max-width: 76ch; color: color-mix(in srgb, var(--color-text) 70%, transparent); }
+.va-pbl-body { margin: 0; font-size: 16px; line-height: 1.6; max-width: 76ch; }
+
+.va-pbl-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.va-pbl-card p { margin: 0; font-size: 15px; line-height: 1.55; }
+
+/* WPI stages: GPS → IQP → MQP */
+.va-pbl-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.va-pbl-stages > li { display: flex; }
+.va-pbl-stage-when { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+@media (max-width: 900px) { .va-pbl-stages { grid-template-columns: minmax(0, 1fr); } }
+
+/* Problem → what VARIA does */
+.va-pbl-fix { display: flex; flex-direction: column; }
+.va-pbl-fix-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 18px; padding: 12px 0; border-top: 1px solid var(--color-divider); font-size: 15px; line-height: 1.5; }
+.va-pbl-fix-row strong { font-weight: 600; }
+.va-pbl-fix-head { border-top: 0; padding-top: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.va-pbl-fix-row > span:last-child { color: var(--color-accent-700); }
+.va-pbl-tag { display: none; font-style: normal; }
+@media (max-width: 720px) {
+  .va-pbl-fix-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .va-pbl-fix-head { display: none; }
+  .va-pbl-tag { display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+}
+
+/* The flow diagram: eight steps, coloured by who acts */
+.va-pbl-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 13.5px; }
+.va-pbl-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.va-pbl-swatch { width: 12px; height: 12px; border: 1px solid var(--color-divider); display: inline-block; }
+.va-pbl-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 26px; counter-reset: none; }
+.va-pbl-flow > li { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--color-divider); background: var(--color-card); min-width: 0; }
+.va-pbl-flow > li::after { content: "→"; position: absolute; right: -20px; top: 50%; transform: translateY(-50%); color: var(--color-accent); font-family: var(--font-heading); font-size: 18px; }
+.va-pbl-flow > li:nth-child(4n)::after, .va-pbl-flow > li:last-child::after { content: none; }
+.va-pbl-flow-n { font-family: var(--font-heading); font-size: 22px; line-height: 1; color: var(--color-accent); }
+.va-pbl-flow-title { font-family: var(--font-heading); font-size: 16.5px; line-height: 1.25; }
+.va-pbl-flow-who { font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 60%, transparent); }
+.va-pbl-flow-what { font-size: 14px; line-height: 1.45; color: color-mix(in srgb, var(--color-text) 80%, transparent); }
+.va-pbl-flow > li { border-top-width: 4px; }
+.va-pbl-actor-sponsor { border-top-color: var(--color-watch) !important; }
+.va-pbl-actor-faculty { border-top-color: var(--color-accent-2-500) !important; }
+.va-pbl-actor-varia { border-top-color: var(--color-accent) !important; }
+.va-pbl-actor-students { border-top-color: var(--color-pass) !important; }
+.va-pbl-swatch.va-pbl-actor-sponsor { background: var(--color-watch); }
+.va-pbl-swatch.va-pbl-actor-faculty { background: var(--color-accent-2-500); }
+.va-pbl-swatch.va-pbl-actor-varia { background: var(--color-accent); }
+.va-pbl-swatch.va-pbl-actor-students { background: var(--color-pass); }
+@media (max-width: 1000px) {
+  .va-pbl-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .va-pbl-flow > li:nth-child(4n)::after { content: "→"; }
+  .va-pbl-flow > li:nth-child(2n)::after { content: none; }
+}
+@media (max-width: 600px) {
+  .va-pbl-flow { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .va-pbl-flow > li::after, .va-pbl-flow > li:nth-child(4n)::after { content: "↓"; right: auto; left: 18px; top: auto; bottom: -21px; transform: none; }
+  .va-pbl-flow > li:last-child::after { content: none; }
+}
+
+/* Same skill, different surface */
+.va-pbl-variants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.va-pbl-variant { border: 1px dashed var(--color-divider); background: var(--color-surface); padding: 12px 14px; font-size: 14.5px; line-height: 1.45; min-width: 0; }
+.va-pbl-variant b { display: block; font-family: var(--font-heading); font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+@media (max-width: 900px) { .va-pbl-variants { grid-template-columns: minmax(0, 1fr); } }
+
+/* Sponsor steps */
+.va-pbl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.va-pbl-steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 160px; gap: 14px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--color-divider); font-size: 15px; line-height: 1.5; }
+.va-pbl-steps li:first-child { border-top: 0; padding-top: 0; }
+.va-pbl-steps .va-step-number { font-size: 24px; }
+.va-pbl-time { font-size: 13.5px; color: var(--color-accent-700); font-family: var(--font-heading); letter-spacing: 0.02em; text-align: right; }
+@media (max-width: 720px) {
+  .va-pbl-steps li { grid-template-columns: 32px minmax(0, 1fr); }
+  .va-pbl-time { grid-column: 2; text-align: left; }
+}
+
+/* Generic two-column compare table */
+.va-pbl-compare { display: flex; flex-direction: column; }
+.va-pbl-compare-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--color-divider); font-size: 15px; line-height: 1.5; }
+.va-pbl-compare-head { border-top: 0; padding-top: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.va-pbl-compare-row > span:last-child { color: var(--color-accent-700); }
+@media (max-width: 720px) {
+  .va-pbl-compare-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .va-pbl-compare-head { display: none; }
+}
+
+/* Worked example */
+.va-pbl-illustrative { display: inline-block; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--color-watch); color: var(--color-watch); background: var(--color-watch-bg); }
+.va-pbl-teams { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; }
+.va-pbl-teams th, .va-pbl-teams td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid var(--color-divider); }
+.va-pbl-teams thead th { border-top: 0; font-weight: 400; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.va-pbl-teams tbody th { font-family: var(--font-heading); font-weight: 600; white-space: nowrap; }
+@media (max-width: 720px) {
+  .va-pbl-teams thead { display: none; }
+  .va-pbl-teams tr { display: block; border-top: 1px solid var(--color-divider); padding: 10px 0; }
+  .va-pbl-teams th, .va-pbl-teams td { display: block; border: 0; padding: 2px 0; }
+  .va-pbl-teams td::before { content: attr(data-label) " · "; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+}
+.va-pbl-list { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.55; display: flex; flex-direction: column; gap: 4px; }
+
+/* Sources */
+.va-pbl-sources { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.55; display: flex; flex-direction: column; gap: 8px; }
+.va-pbl-sources li { scroll-margin-top: 16px; overflow-wrap: anywhere; }
+.va-pbl-sources li:target { background: var(--color-accent-100); outline: 4px solid var(--color-accent-100); }
+.va-pbl-sources a { color: var(--color-accent-700); }

@@ -147,6 +147,18 @@ export default function Value() {
           </div>
         </Blueprint>
 
+        <Blueprint style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="va-heading-16">Sponsor a team project</div>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, maxWidth: "76ch" }}>
+            Bring a problem for a whole course section to work on, the way Worcester Polytechnic Institute's
+            project-based degree does. VARIA makes each team's version equivalent and gives every student an
+            individual record you can verify.
+          </p>
+          <Link to="/pbl" className="va-value-link">
+            Project-based learning with employers →
+          </Link>
+        </Blueprint>
+
         <div className="va-btn-row">
           {EMPLOYERS.links.map((l, i) =>
             i === 0 ? (
