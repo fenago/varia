@@ -40,6 +40,7 @@ const SECTIONS: { heading: string; items: RailItem[] }[] = [
       { to: "/surface", label: "Trade-off surface" },
       { to: "/console", label: "Compliance console" },
       { to: "/employer", label: "Employer validation" },
+      { to: "/jobs", label: "Match a job to courses" },
       { to: "/outcomes", label: "Grant outcomes" },
       { to: "/strategy", label: "Strategy" },
     ],

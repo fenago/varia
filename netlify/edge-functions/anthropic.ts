@@ -4,6 +4,7 @@
 // structured outputs, prompt caching and server-side fallbacks all pass through unchanged.
 // The response body is piped straight back, so long streamed answers aren't cut off.
 import { env, json, sameOrigin, forbidden } from "../shared/edge.ts";
+import { checkProxyTools } from "../shared/proxyRules.ts";
 
 // Every model the app can ask for: src/shared/models.ts (generator/judge pickers) and
 // src/agents/claude.ts (the expert team). src/lib/llm/proxyAllowlist.test.ts keeps this in step.
@@ -36,7 +37,7 @@ export default async (req: Request) => {
 
   const raw = await req.text();
   if (raw.length > MAX_BODY) return json(413, { error: "Request too large." });
-  let body: { model?: unknown; max_tokens?: unknown; tools?: unknown; mcp_servers?: unknown };
+  let body: { model?: unknown; max_tokens?: unknown; tools?: unknown; mcp_servers?: unknown; container?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -44,7 +45,10 @@ export default async (req: Request) => {
   }
   if (typeof body.model !== "string" || !ALLOWED_MODELS.has(body.model)) return json(400, { type: "error", error: { type: "invalid_request_error", message: `Model not available on this site: ${String(body.model)}` } });
   if (typeof body.max_tokens !== "number" || body.max_tokens > MAX_TOKENS) return json(400, { type: "error", error: { type: "invalid_request_error", message: `max_tokens must be at most ${MAX_TOKENS}.` } });
-  if (body.tools !== undefined || body.mcp_servers !== undefined) return json(400, { error: "Tools are not available through this proxy." });
+  // Tools: only the web search / web fetch server tools, capped and limited to the college sites
+  // listed in netlify/shared/proxyRules.ts (used by /jobs). Everything else is rejected.
+  const toolError = checkProxyTools(body);
+  if (toolError) return json(400, { type: "error", error: { type: "invalid_request_error", message: toolError } });
 
   const headers: Record<string, string> = {
     "x-api-key": key,
