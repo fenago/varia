@@ -9,9 +9,9 @@ export default function AxCourses() {
     <>
       <header className="ax-page-head">
         <p className="ax-kicker">Partnership workflow · step 3</p>
-        <h1>Which courses teach these skills, at each partner college?</h1>
+        <h1>Which Miami Dade College courses teach these skills?</h1>
         <p className="ax-lede">
-          VARIA reads each college's own catalog and course outcomes, shows which courses teach each skill, and drafts a module for the gaps. Add any cohort college: Rio Salado, Lorain County CC and WGU are one click. <Link to="/axim/skills">Back to the skill map</Link>
+          VARIA reads Miami Dade College's own catalog and course outcomes, shows which courses teach each skill, and drafts a module for the gaps. The search starts with MDC; to compare, add another college under "Which colleges should we look at?" (Rio Salado, Lorain County CC and WGU are one click). <Link to="/axim/skills">Back to the skill map</Link>
         </p>
       </header>
       <div className="ax-embed">

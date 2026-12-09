@@ -5,6 +5,13 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# A code file from an older build is gone: say so (404) instead of serving the page HTML,
+# which the browser rejects with a MIME error. Existing files are served first, as always.
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
 # Every route is a real URL (deep links, refresh) served by the same static bundle.
 [[redirects]]
   from = "/*"
@@ -23,6 +30,17 @@
 # (/api/anthropic, /api/knowledge, /api/speak, /api/transcribe, /api/status).
 # Optional: KNOWLEDGE_UPLOAD_CODE makes "Add knowledge" ask for a team code;
 # GITHUB_REPO / GITHUB_BRANCH override fenago/varia / main.
+# The page shell must never be cached, so a refresh always loads the current build's file names.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/api/*"
   [headers.values]

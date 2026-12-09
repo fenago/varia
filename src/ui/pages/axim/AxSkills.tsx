@@ -1,9 +1,10 @@
 /** /axim/skills: idea 2, LearnGraph skill extraction from a job description, a test or a problem. */
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type KeyboardEvent as RKeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSettings } from "@lib/store/settings";
 import { downloadBlob } from "@lib/release/versionsZip";
 import { useJobs } from "@lib/jobs/store";
+import { DEFAULT_COLLEGE } from "@lib/jobs/sample";
 import { friendlyError } from "@lib/jobs/claude";
 import { buildSkillMap, LEARNGRAPH_MODEL_LABEL, type Phase, type SourceKind } from "@lib/learngraph/extract";
 import { prerequisitesOf, stagesByDepth, type LGGraph, type LGSkill } from "@lib/learngraph/graph";
@@ -42,7 +43,7 @@ export default function AxSkills() {
         setPhase(p);
         if (g2) setPartial(g2);
       }, ac.signal);
-      set({ graph: g });
+      set({ graph: g, positions: {} });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
       setError(/^(There isn't|No skills)/.test(m) ? m : friendlyError(e));
@@ -54,7 +55,7 @@ export default function AxSkills() {
 
   function toCourses() {
     if (!graph) return;
-    useJobs.getState().set({ sourceKind: kind, jobText: graph.source, jobTitle: graph.title, employer: "", skills: toJobSkills(graph), findings: [], draft: null, step: "skills" });
+    useJobs.getState().set({ sourceKind: kind, jobText: graph.source, jobTitle: graph.title, employer: "", skills: toJobSkills(graph), findings: [], draft: null, step: "skills", colleges: [{ ...DEFAULT_COLLEGE }], activeCollege: DEFAULT_COLLEGE.domain });
     nav("/axim/courses");
   }
 
@@ -86,7 +87,7 @@ export default function AxSkills() {
               className="btn btn-secondary"
               disabled={busy || !live}
               onClick={() => {
-                set({ kind: "job", text: s.text, graph: null });
+                set({ kind: "job", text: s.text, graph: null, positions: {} });
                 void run(s.text, "job");
               }}
             >
@@ -246,55 +247,170 @@ function SkillCard({ s, on, onSel, pre, cited }: { s: LGSkill; on: boolean; onSe
   );
 }
 
-/** Layered drawing: one column per stage, arrows from prerequisite to the skill that builds on it. */
+/**
+ * Layered drawing: one column per stage, arrows from prerequisite to the skill that builds on it.
+ * Adjustable: drag a skill to move it, drag the background to pan, zoom with the buttons or Ctrl/⌘ + scroll.
+ * Moved skills are remembered in this browser until a new map is built.
+ */
+const W = 196;
+const H = 50;
+const COL = 250;
+const ROW = 64;
+type Pt = { x: number; y: number };
+
 function MapDrawing({ g, sel, onSel }: { g: LGGraph; sel: string | null; onSel: (id: string | null) => void }) {
-  const W = 196;
-  const H = 50;
-  const COL = 250;
-  const ROW = 64;
-  const stages = stagesByDepth(g.skills);
-  const pos = new Map<string, { x: number; y: number }>();
-  stages.forEach((st, d) => st.forEach((s, i) => pos.set(s.id, { x: 12 + d * COL, y: 12 + i * ROW })));
-  const width = 24 + (stages.length - 1) * COL + W;
-  const height = 24 + Math.max(...stages.map((s) => s.length)) * ROW - (ROW - H);
+  const saved = useLearnGraph((s) => s.positions);
+  const setStore = useLearnGraph((s) => s.set);
+  const base = useMemo(() => {
+    const m = new Map<string, Pt>();
+    stagesByDepth(g.skills).forEach((st, d) => st.forEach((s, i) => m.set(s.id, { x: 12 + d * COL, y: 12 + i * ROW })));
+    return m;
+  }, [g]);
+  const pos = (id: string): Pt => saved[id] ?? base.get(id) ?? { x: 0, y: 0 };
+  const all = g.skills.map((s) => pos(s.id));
+  const contentW = Math.max(...all.map((p) => p.x + W)) + 12;
+  const contentH = Math.max(...all.map((p) => p.y + H)) + 12;
+
+  const [tall, setTall] = useState(false);
+  const boxH = tall ? 640 : Math.min(Math.max(contentH + 8, 300), 460);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ k: 1, tx: 0, ty: 0 });
+  const fit = () => {
+    const w = wrap.current?.clientWidth ?? 900;
+    const k = Math.min(1.2, Math.max(0.35, Math.min((w - 8) / contentW, (boxH - 8) / contentH)));
+    setView({ k, tx: (w - contentW * k) / 2, ty: Math.max(4, (boxH - contentH * k) / 2) });
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(fit, [g, tall]);
+  const zoom = (f: number, cx?: number, cy?: number) =>
+    setView((v) => {
+      const k = Math.min(2.5, Math.max(0.3, v.k * f));
+      const px = cx ?? (wrap.current?.clientWidth ?? 900) / 2;
+      const py = cy ?? boxH / 2;
+      return { k, tx: px - ((px - v.tx) * k) / v.k, ty: py - ((py - v.ty) * k) / v.k };
+    });
+
+  // Ctrl/⌘ + wheel zooms (plain scrolling still scrolls the page).
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boxH]);
+
+  const drag = useRef<{ kind: "node" | "pan"; id?: string; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const [live, setLive] = useState<Record<string, Pt>>({});
+  const at = (id: string) => live[id] ?? pos(id);
+
+  const down = (e: RPointerEvent, id?: string) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    const o = id ? at(id) : { x: view.tx, y: view.ty };
+    drag.current = { kind: id ? "node" : "pan", id, sx: e.clientX, sy: e.clientY, ox: o.x, oy: o.y, moved: false };
+  };
+  const move = (e: RPointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < 4) return;
+    d.moved = true;
+    if (d.kind === "pan") setView((v) => ({ ...v, tx: d.ox + dx, ty: d.oy + dy }));
+    else setLive({ [d.id!]: { x: d.ox + dx / view.k, y: d.oy + dy / view.k } });
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (d.kind === "node") {
+      if (d.moved && live[d.id!]) setStore({ positions: { ...saved, [d.id!]: live[d.id!] } });
+      else onSel(sel === d.id ? null : d.id!);
+      setLive({});
+    } else if (!d.moved) onSel(null);
+  };
+  const nudge = (e: RKeyboardEvent, id: string) => {
+    const step = e.shiftKey ? 40 : 10;
+    const dir: Record<string, Pt> = { ArrowLeft: { x: -step, y: 0 }, ArrowRight: { x: step, y: 0 }, ArrowUp: { x: 0, y: -step }, ArrowDown: { x: 0, y: step } };
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onSel(sel === id ? null : id);
+    } else if (dir[e.key]) {
+      e.preventDefault();
+      const p = pos(id);
+      setStore({ positions: { ...saved, [id]: { x: p.x + dir[e.key].x, y: p.y + dir[e.key].y } } });
+    }
+  };
+
   const near = new Set(sel ? [sel, ...g.links.filter((l) => l.to === sel).map((l) => l.from), ...g.links.filter((l) => l.from === sel).map((l) => l.to)] : []);
   const short = (n: string) => (n.length > 26 ? `${n.slice(0, 25)}…` : n);
+  const moved = Object.keys(saved).length > 0;
   return (
-    <div className="ax-drawing" role="group" aria-label="Skill map drawing. The list below has the same content.">
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-        <defs>
-          <marker id="ax-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" className="ax-arrowhead" />
-          </marker>
-        </defs>
-        {g.links.map((l) => {
-          const a = pos.get(l.from);
-          const b = pos.get(l.to);
-          if (!a || !b) return null;
-          const x1 = a.x + W;
-          const y1 = a.y + H / 2;
-          const x2 = b.x - 2;
-          const y2 = b.y + H / 2;
-          const mid = (x1 + x2) / 2;
-          const hot = sel && (l.from === sel || l.to === sel);
-          return <path key={`${l.from}>${l.to}`} d={`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`} className={`ax-edge${hot ? " is-hot" : sel ? " is-dim" : ""}${l.confidence < 0.7 ? " is-weak" : ""}`} markerEnd="url(#ax-arrow)" />;
-        })}
-        {g.skills.map((s) => {
-          const p = pos.get(s.id)!;
-          const dim = sel && !near.has(s.id);
-          return (
-            <g key={s.id} transform={`translate(${p.x},${p.y})`} className={`ax-node${sel === s.id ? " is-sel" : ""}${dim ? " is-dim" : ""}${s.kind === "credential" ? " is-cred" : ""}`} onClick={() => onSel(sel === s.id ? null : s.id)}>
-              <rect width={W} height={H} rx={6} />
-              <text x={10} y={20} className="ax-node-name">
-                {short(s.name)}
-              </text>
-              <text x={10} y={38} className="ax-node-meta">
-                {cap(s.bloom)} · {s.difficulty}/10{s.required ? "" : " · preferred"}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+    <div className="ax-drawing">
+      <div className="ax-map-tools" role="toolbar" aria-label="Skill map view">
+        <button type="button" className="btn btn-ghost" onClick={() => zoom(1.2)} aria-label="Zoom in">+</button>
+        <button type="button" className="btn btn-ghost" onClick={() => zoom(1 / 1.2)} aria-label="Zoom out">−</button>
+        <button type="button" className="btn btn-ghost" onClick={fit}>Fit</button>
+        <button type="button" className="btn btn-ghost" onClick={() => setTall((t) => !t)} aria-pressed={tall}>{tall ? "Smaller" : "Bigger"}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => setStore({ positions: {} })} disabled={!moved}>Reset layout</button>
+        <span className="ax-muted ax-map-hint">Drag a skill to move it · drag the background to pan · Ctrl/⌘ + scroll to zoom</span>
+      </div>
+      <div ref={wrap} className="ax-map-canvas" style={{ height: boxH }}>
+        <svg width="100%" height={boxH} onPointerDown={(e) => down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="group" aria-label="Skill map drawing. Tab to a skill; Enter shows what it builds on, arrow keys move it. The list below has the same content.">
+          <defs>
+            <marker id="ax-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" className="ax-arrowhead" />
+            </marker>
+          </defs>
+          <g transform={`translate(${view.tx},${view.ty}) scale(${view.k})`}>
+            {g.links.map((l) => {
+              const a = at(l.from);
+              const b = at(l.to);
+              const back = b.x < a.x + W / 2;
+              const x1 = back ? a.x + W / 2 : a.x + W;
+              const y1 = back ? (b.y > a.y ? a.y + H : a.y) : a.y + H / 2;
+              const x2 = back ? b.x + W / 2 : b.x - 2;
+              const y2 = back ? (b.y > a.y ? b.y - 2 : b.y + H + 2) : b.y + H / 2;
+              const d = back ? `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+              const hot = sel && (l.from === sel || l.to === sel);
+              return <path key={`${l.from}>${l.to}`} d={d} className={`ax-edge${hot ? " is-hot" : sel ? " is-dim" : ""}${l.confidence < 0.7 ? " is-weak" : ""}`} markerEnd="url(#ax-arrow)" />;
+            })}
+            {g.skills.map((s) => {
+              const p = at(s.id);
+              const dim = sel && !near.has(s.id);
+              return (
+                <g
+                  key={s.id}
+                  transform={`translate(${p.x},${p.y})`}
+                  className={`ax-node${sel === s.id ? " is-sel" : ""}${dim ? " is-dim" : ""}${s.kind === "credential" ? " is-cred" : ""}`}
+                  tabIndex={0}
+                  role="button"
+                  aria-pressed={sel === s.id}
+                  aria-label={`${s.name}, ${s.bloom}, difficulty ${s.difficulty} of 10`}
+                  onPointerDown={(e) => down(e, s.id)}
+                  onKeyDown={(e) => nudge(e, s.id)}
+                >
+                  <rect width={W} height={H} rx={6} />
+                  <text x={10} y={20} className="ax-node-name">
+                    {short(s.name)}
+                  </text>
+                  <text x={10} y={38} className="ax-node-meta">
+                    {cap(s.bloom)} · {s.difficulty}/10{s.required ? "" : " · preferred"}
+                  </text>
+                  <title>{s.name}</title>
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+      </div>
       <p className="ax-legend">Arrows point from a prerequisite to the skill that builds on it. Dashed arrows are links a teacher might dispute. Dashed boxes are credentials.</p>
     </div>
   );

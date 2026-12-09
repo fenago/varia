@@ -8,6 +8,8 @@ interface LGState {
   kind: SourceKind;
   text: string;
   graph: LGGraph | null;
+  /** Where the user dragged skills on the map (by skill id); cleared when a new map is built. */
+  positions: Record<string, { x: number; y: number }>;
   set: (p: Partial<Omit<LGState, "set">>) => void;
 }
 
@@ -23,9 +25,10 @@ const storage = createJSONStorage(() => {
 });
 
 export const useLearnGraph = create<LGState>()(
-  persist((set) => ({ kind: "job", text: "", graph: null, set: (p) => set(p) }), {
+  persist((set) => ({ kind: "job", text: "", graph: null, positions: {}, set: (p) => set(p) }), {
     name: "varia.learngraph.v1",
-    version: 1,
+    version: 2,
+    migrate: (old) => ({ positions: {}, ...(old as object) }) as never,
     storage,
     partialize: ({ set: _s, ...rest }) => rest,
   }),

@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazyRetry } from "./staleBuild";
+import { Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./shell/Layout";
 import { ReviewLayout } from "./shell/ReviewLayout";
@@ -41,14 +42,14 @@ import ProjectBasedLearning from "./pages/ProjectBasedLearning";
 
 import JobMatch from "./pages/JobMatch";
 
-const ExamsApp = lazy(() => import("./pages/exams/ExamsApp"));
+const ExamsApp = lazyRetry(() => import("./pages/exams/ExamsApp"));
 // The Axim-facing section: a parallel, story-first front. The classic site below is unchanged.
-const AxShell = lazy(() => import("./pages/axim/AxShell"));
-const AxLanding = lazy(() => import("./pages/axim/AxLanding"));
-const AxAuthentic = lazy(() => import("./pages/axim/AxAuthentic"));
-const AxSkills = lazy(() => import("./pages/axim/AxSkills"));
-const AxPartnerships = lazy(() => import("./pages/axim/AxPartnerships"));
-const AxCourses = lazy(() => import("./pages/axim/AxCourses"));
+const AxShell = lazyRetry(() => import("./pages/axim/AxShell"));
+const AxLanding = lazyRetry(() => import("./pages/axim/AxLanding"));
+const AxAuthentic = lazyRetry(() => import("./pages/axim/AxAuthentic"));
+const AxSkills = lazyRetry(() => import("./pages/axim/AxSkills"));
+const AxPartnerships = lazyRetry(() => import("./pages/axim/AxPartnerships"));
+const AxCourses = lazyRetry(() => import("./pages/axim/AxCourses"));
 
 export type PageKey =
   | "home"
