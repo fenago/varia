@@ -179,7 +179,7 @@ function MapResult({ g, linking, onCourses }: { g: LGGraph; linking: boolean; on
       <ol className="ax-stages">
         {stages.map((stage, i) => (
           <li key={i}>
-            <h3 className="ax-stage-h">{linking ? "Skills found" : i === 0 ? "Stage 1 · Start with" : `Stage ${i + 1} · Builds on stage ${i}`}</h3>
+            <h3 className="ax-stage-h">{linking ? "Skills found" : i === 0 ? "Stage 1 · Start with these" : `Stage ${i + 1}`}</h3>
             <ul className="ax-skills">
               {stage.map((s) => (
                 <SkillCard key={s.id} s={s} on={sel === s.id} onSel={() => setSel(sel === s.id ? null : s.id)} pre={(pre.get(s.id) ?? []).map((p) => ({ s: byId.get(p)!, why: why(p, s.id) }))} cited={s.passageIds.map((p) => passage.get(p)!).filter(Boolean)} />
