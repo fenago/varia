@@ -1,5 +1,6 @@
 /** /axim: the story in one page. Problem → one thread → three ideas → value for each party → honest status. */
 import { Link } from "react-router-dom";
+import { HOME_VIDEO_URL } from "../../videos";
 import { Status, useAxTitle } from "./AxShell";
 
 const THREAD = [
@@ -62,6 +63,14 @@ export default function AxLanding() {
           Axim asks the cohort one question: <q>How can higher education build shared, trusted, scalable pathways to assess what learners can actually do?</q>{" "}
           VARIA answers it with three ideas that work as one workflow.
         </p>
+        <figure className="ax-video">
+          <div className="ax-video-frame">
+            <iframe src={HOME_VIDEO_URL} title="Dr. Ernesto Lee explains VARIA" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;" allowFullScreen />
+          </div>
+          <figcaption>
+            <b>Watch first · 7 minutes.</b> Dr. Lee explains VARIA: one employer problem becomes a fair version for every student, and four checks prove it.
+          </figcaption>
+        </figure>
         <div className="ax-cta">
           <Link to="/axim/skills" className="btn btn-primary btn-lg">
             Start from a job description

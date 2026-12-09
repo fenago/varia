@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { HOME_VIDEO_URL } from "../videos";
 /* type-scale: applied */
 import { Link, useNavigate } from "react-router-dom";
 import { Blueprint, BlueprintButton, Stamp, SkillTags, OutcomeStamps, WalkthroughButton, JourneyInfographic, BadgePreview, LinkedInCardMock, badgeOptionsFor } from "@ui/components";
@@ -20,7 +21,6 @@ import { CREDENTIAL_STORY } from "@shared/credential-story";
 import type { Workspace } from "@shared/types";
 
 /** Dr. Lee's VARIA explainer, hosted on Mux. */
-const HOME_VIDEO_URL = "https://player.mux.com/zOyjYavuK0154QVG0101TM438dAvu02GyRGOMBi8MvNi6sw";
 
 /** The version the path follows: a graded one if any exists, else the first usable version of the active run. */
 function pathVariantId(ws: Workspace): string | null {
