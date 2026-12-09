@@ -17,7 +17,7 @@ export default function AxCourses() {
       <div className="ax-embed">
         <JobMatch />
       </div>
-      <NextUp to="/axim/partnerships" label="Back to the workflow" sub="From courses to the authentic task, the employer's sign-off and the evidence record." />
+      <NextUp to="/axim/insights" label="What this mapping tells you" sub="Course order, a gap report across postings, equivalent courses across colleges, where to assess, a student view and open-standard exports." />
     </>
   );
 }

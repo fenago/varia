@@ -23,6 +23,7 @@ import { qtiZipToText } from "../../exams/readFile";
 import { SAMPLE_EXAMS } from "../../exams/samples";
 import type { Exam } from "../../exams/types";
 import "../styles/jobs.css";
+import { runId, saveRun } from "@lib/jobs/courseCache";
 
 type Busy = null | "reading" | "skills" | "courses" | "draft";
 
@@ -157,7 +158,7 @@ export default function JobMatch() {
     }
   }
 
-  async function runCourses(only?: College[]) {
+  async function runCourses(only?: College[], fresh = false) {
     const st = useJobs.getState();
     const targets = only ?? st.colleges;
     const keep = only ? st.findings.filter((f) => !targets.some((c) => c.domain === f.college.domain)) : [];
@@ -177,9 +178,13 @@ export default function JobMatch() {
             setRuns((r) => ({ ...r, [domain]: { status: "done" } }));
             const cur = useJobs.getState().findings.filter((f) => f.college.domain !== domain);
             useJobs.getState().set({ findings: order([...cur, res]) });
+            const now = useJobs.getState();
+            const kept = now.skills.filter((k) => k.name.trim());
+            void saveRun({ id: runId(now.jobTitle, kept), savedAt: new Date().toISOString(), jobTitle: now.jobTitle, employer: now.employer, sourceKind: now.sourceKind, skills: kept, findings: now.findings });
           }
         },
         signal,
+        fresh,
       );
     } catch (e) {
       setError(friendlyError(e));
@@ -537,7 +542,7 @@ function Results({
   error: React.ReactNode;
   notConnected: React.ReactNode;
   working: (label: string) => React.ReactNode;
-  onRetry: (only?: College[]) => void;
+  onRetry: (only?: College[], fresh?: boolean) => void;
   onDraft: () => void;
   onCsv: () => void;
   onDocx: () => void;
@@ -642,7 +647,7 @@ function Results({
         <button type="button" className="btn btn-ghost" onClick={() => st.set({ step: "skills" })} disabled={searching}>
           Edit skills or colleges
         </button>
-        <button type="button" className="btn btn-ghost" onClick={() => onRetry()} disabled={!!busy}>
+        <button type="button" className="btn btn-ghost" onClick={() => onRetry(undefined, true)} disabled={!!busy} title="Search the college websites again instead of reusing saved results">
           Search again
         </button>
       </div>

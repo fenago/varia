@@ -27,6 +27,7 @@ import { clampBloom, linkPrereqs } from "./learngraph";
 import { indexSources, sanitizeFindings, skillCoverage, type RawFindings } from "./coverage";
 import { researchTools, STATEWIDE_DOMAIN, SEARCH_USES } from "./tools";
 import type { College, DraftCourse, Findings, JobSkill, SkillKind, SourceKind } from "./types";
+import { combineFindings, entriesFromFindings, saveEntries, savedFor, splitCached } from "./courseCache";
 
 type Msg = Anthropic.Beta.Messages.BetaMessage;
 type MsgParam = Anthropic.Beta.Messages.BetaMessageParam;
@@ -333,6 +334,22 @@ export function gapSkills(skills: JobSkill[], f: Findings | null): JobSkill[] {
   return skills.filter((s) => skillCoverage(f, s.id).level === "none");
 }
 
+/**
+ * One college, reusing saved per-skill results (IndexedDB): only skills never searched there
+ * (or searched more than a term ago) go to the web search. `fresh` ignores saved results.
+ */
+export async function findCoursesSaved(skills: JobSkill[], college: College, jobTitle: string, onProgress: (p: SearchProgress) => void, signal?: AbortSignal, fresh = false): Promise<Findings> {
+  const saved = fresh ? [] : await savedFor(college.domain);
+  const { hits, misses } = splitCached(skills, saved);
+  if (hits.length) onProgress({ message: `Reusing saved results for ${hits.length} of ${skills.length} skills…`, searches: 0, pages: 0 });
+  let found: Findings | null = null;
+  if (misses.length) {
+    found = await findCourses(misses, college, jobTitle, onProgress, signal);
+    await saveEntries(entriesFromFindings(misses, found));
+  }
+  return combineFindings(college, hits, found);
+}
+
 /** Search every college, two at a time. A college that fails keeps its error; the others still finish. */
 export async function findCoursesAt(
   skills: JobSkill[],
@@ -341,6 +358,7 @@ export async function findCoursesAt(
   onProgress: (domain: string, p: SearchProgress) => void,
   onDone: (domain: string, result: Findings | { error: string }) => void,
   signal?: AbortSignal,
+  fresh = false,
 ): Promise<void> {
   const queue = [...colleges];
   const worker = async () => {
@@ -348,7 +366,7 @@ export async function findCoursesAt(
       const college = c;
       if (signal?.aborted) return;
       try {
-        onDone(college.domain, await findCourses(skills, college, jobTitle, (p) => onProgress(college.domain, p), signal));
+        onDone(college.domain, await findCoursesSaved(skills, college, jobTitle, (p) => onProgress(college.domain, p), signal, fresh));
       } catch (e) {
         if (signal?.aborted) return;
         onDone(college.domain, { error: friendlyError(e) });

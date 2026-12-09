@@ -50,6 +50,7 @@ const AxAuthentic = lazyRetry(() => import("./pages/axim/AxAuthentic"));
 const AxSkills = lazyRetry(() => import("./pages/axim/AxSkills"));
 const AxPartnerships = lazyRetry(() => import("./pages/axim/AxPartnerships"));
 const AxCourses = lazyRetry(() => import("./pages/axim/AxCourses"));
+const AxInsights = lazyRetry(() => import("./pages/axim/AxInsights"));
 
 export type PageKey =
   | "home"
@@ -149,6 +150,7 @@ export function App() {
           <Route path="skills" element={<Suspense fallback={null}><AxSkills /></Suspense>} />
           <Route path="partnerships" element={<Suspense fallback={null}><AxPartnerships /></Suspense>} />
           <Route path="courses" element={<Suspense fallback={null}><AxCourses /></Suspense>} />
+          <Route path="insights" element={<Suspense fallback={null}><AxInsights /></Suspense>} />
           <Route path="*" element={<Suspense fallback={null}><AxLanding /></Suspense>} />
         </Route>
         <Route element={<Layout />}>

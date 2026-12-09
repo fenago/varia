@@ -71,6 +71,8 @@ export interface Findings {
   notes: string;
   searchedAt: string;
   college: College;
+  /** Skills whose courses came from saved results instead of a new search (optional) */
+  reused?: { skills: string[]; oldest: string };
 }
 
 export interface DraftOutcome {

@@ -193,10 +193,19 @@ await page.locator(".jm-across").waitFor({ timeout: 30000 });
 await page.getByRole("button", { name: "Search again" }).waitFor({ state: "visible" });
 await page.waitForFunction(() => !document.querySelector(".jm-spinner"), null, { timeout: 30000 });
 const domainsSearched = new Set(calls.slice(before).filter((c) => c.tools).map((c) => c.tools[0].allowed_domains[0]));
-ok(domainsSearched.has("mdc.edu") && domainsSearched.has("broward.edu"), `both colleges searched (${[...domainsSearched]})`);
+// The same skills were searched at mdc.edu in the first run, so MDC now comes from saved results (IndexedDB).
+ok(domainsSearched.has("broward.edu") && !domainsSearched.has("mdc.edu"), `new college searched, MDC reused from saved results (${[...domainsSearched]})`);
 ok((await page.locator(".jm-across thead th").count()) === 3, "all-colleges table: skill + 2 colleges");
 ok((await page.locator(".jm-sentence").innerText()).includes("of the 2 colleges"), "across-colleges sentence");
 await page.screenshot({ path: `${OUT}/7-all-colleges.png`, fullPage: true });
+await page.getByRole("tab", { name: "Miami Dade College" }).click();
+ok(await page.getByText(/Reused saved results for 4 skills/).first().isVisible(), "MDC says its results were reused");
+const beforeFresh = calls.length;
+await page.getByRole("button", { name: "Search again" }).click();
+await page.waitForFunction(() => !document.querySelector(".jm-spinner"), null, { timeout: 30000 });
+await page.getByRole("button", { name: "Search again" }).waitFor({ state: "visible" });
+const freshDomains = new Set(calls.slice(beforeFresh).filter((c) => c.tools).map((c) => c.tools[0].allowed_domains[0]));
+ok(freshDomains.has("mdc.edu") && freshDomains.has("broward.edu"), `"Search again" ignores saved results (${[...freshDomains]})`);
 await page.getByRole("tab", { name: "Broward College" }).click();
 ok(await page.getByText("Broward College:").isVisible(), "college tab shows its detail");
 await page.setViewportSize({ width: 390, height: 860 });
@@ -208,7 +217,11 @@ await page.screenshot({ path: `${OUT}/8-phone-all.png`, fullPage: true });
 
 // One-click example runs all the way to results.
 await page.setViewportSize({ width: 1440, height: 1000 });
-await page.evaluate(() => localStorage.removeItem("varia.jobs.v1"));
+// Start this example from nothing saved, so both colleges are really searched.
+await page.evaluate(() => {
+  localStorage.removeItem("varia.jobs.v1");
+  indexedDB.deleteDatabase("varia-courses");
+});
 await page.reload({ waitUntil: "networkidle" });
 const before2 = calls.length;
 await page.getByRole("button", { name: /^Marketing/ }).click();

@@ -12,6 +12,7 @@ export const AX_NAV = [
   { to: "/axim/authentic", label: "1 · Authentic test" },
   { to: "/axim/skills", label: "2 · Skill extraction" },
   { to: "/axim/partnerships", label: "3 · Partnerships" },
+  { to: "/axim/insights", label: "What it tells you" },
 ] as const;
 
 export function useAxTitle(title: string) {
