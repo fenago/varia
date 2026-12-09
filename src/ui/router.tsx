@@ -42,6 +42,13 @@ import ProjectBasedLearning from "./pages/ProjectBasedLearning";
 import JobMatch from "./pages/JobMatch";
 
 const ExamsApp = lazy(() => import("./pages/exams/ExamsApp"));
+// The Axim-facing section: a parallel, story-first front. The classic site below is unchanged.
+const AxShell = lazy(() => import("./pages/axim/AxShell"));
+const AxLanding = lazy(() => import("./pages/axim/AxLanding"));
+const AxAuthentic = lazy(() => import("./pages/axim/AxAuthentic"));
+const AxSkills = lazy(() => import("./pages/axim/AxSkills"));
+const AxPartnerships = lazy(() => import("./pages/axim/AxPartnerships"));
+const AxCourses = lazy(() => import("./pages/axim/AxCourses"));
 
 export type PageKey =
   | "home"
@@ -135,6 +142,14 @@ export function App() {
     <PageTitleProvider>
       <Routes>
         <Route path="/exams/*" element={<Suspense fallback={null}><ExamsApp /></Suspense>} />
+        <Route path="/axim" element={<Suspense fallback={null}><AxShell /></Suspense>}>
+          <Route index element={<Suspense fallback={null}><AxLanding /></Suspense>} />
+          <Route path="authentic" element={<Suspense fallback={null}><AxAuthentic /></Suspense>} />
+          <Route path="skills" element={<Suspense fallback={null}><AxSkills /></Suspense>} />
+          <Route path="partnerships" element={<Suspense fallback={null}><AxPartnerships /></Suspense>} />
+          <Route path="courses" element={<Suspense fallback={null}><AxCourses /></Suspense>} />
+          <Route path="*" element={<Suspense fallback={null}><AxLanding /></Suspense>} />
+        </Route>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/start" element={<Start />} />

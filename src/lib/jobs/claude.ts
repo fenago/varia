@@ -72,8 +72,9 @@ function checkStop(msg: Msg) {
   if (msg.stop_reason === "refusal") throw new LlmError("refusal", "Claude declined this request.", { category: msg.stop_details?.category ?? null });
 }
 
-async function structured<S extends z.ZodType>(schema: S, system: string, user: string, opts: { maxTokens: number; kind: RequestKind; signal?: AbortSignal }): Promise<z.infer<S>> {
-  const { client, model } = setup();
+export async function structured<S extends z.ZodType>(schema: S, system: string, user: string, opts: { maxTokens: number; kind: RequestKind; signal?: AbortSignal; model?: string }): Promise<z.infer<S>> {
+  const { client, model: picked } = setup();
+  const model = opts.model && modelSpec(opts.model as never) ? opts.model : picked;
   const messages: MsgParam[] = [{ role: "user", content: user }];
   const shaped = shapeRequest(modelSpec(model)!, opts.kind, { model, max_tokens: opts.maxTokens, system, messages } as never);
   const params = { ...shaped, messages, output_config: { ...((shaped as { output_config?: object }).output_config ?? {}), format: betaZodOutputFormat(schema) } };
