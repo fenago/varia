@@ -3,7 +3,8 @@
  * Own simple layout (no left rail): one question per screen, plain words, autosaved.
  */
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { SAMPLE_EXAMS } from "../../../exams/samples";
 import { ThemeToggle } from "@ui/shell/ThemeToggle";
 import { TeamDrawer } from "../../../agents/ui/TeamDrawer";
 import type { StarterGroup } from "../../../agents/ui/Composer";
@@ -59,6 +60,18 @@ function useContextText(): () => string {
 export default function ExamsApp() {
   const { step, setStep, exam, result, after, setAfter, busy } = useExams();
   const context = useContextText();
+  // Shareable demo links: /exams?sample=nursing opens that sample on the "Check" step.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const id = params.get("sample");
+    if (!id) return;
+    const s = SAMPLE_EXAMS.find((x) => x.id === id);
+    if (s && !useExams.getState().busy) {
+      setAfter(false);
+      useExams.getState().setExam(structuredClone(s.exam), `Sample: ${s.label}`);
+    }
+    setParams({}, { replace: true });
+  }, [params, setParams, setAfter]);
   const cur = after ? { title: "After the exam", sub: "Did any version run harder? Upload the scores to find out." } : STEPS[step - 1];
   useEffect(() => {
     document.title = `${cur.title} · VARIA`;

@@ -118,8 +118,52 @@ const hospitality: Exam = {
   ],
 };
 
+const analytics: Exam = {
+  title: "Data Analytics — Applied Skills Check",
+  course: "Introduction to Data Analytics (sample)",
+  instructions: "Use the data given in each question. Show your reasoning on the written questions.",
+  questions: [
+    {
+      id: "q1", type: "multiple_choice", points: 2, skill: "Write a SQL query that summarizes data by group", difficulty: "easy",
+      stem: "A table `shipments` has one row per shipment, with columns `carrier` and `delivered_on_time` (1 or 0). Which query returns the number of shipments for each carrier?",
+      choices: [
+        { text: "SELECT carrier, COUNT(*) FROM shipments GROUP BY carrier;", correct: true },
+        { text: "SELECT carrier, COUNT(*) FROM shipments;", correct: false },
+        { text: "SELECT COUNT(carrier) FROM shipments ORDER BY carrier;", correct: false },
+        { text: "SELECT carrier FROM shipments WHERE COUNT(*) > 0;", correct: false },
+      ],
+    },
+    {
+      id: "q2", type: "numeric", points: 2, skill: "Calculate an on-time delivery rate", difficulty: "easy",
+      stem: "Last month a distributor shipped 1,200 orders. 1,140 arrived on time. What was the on-time delivery rate, as a percentage?",
+      numeric: { answer: 95, tolerance: 0.1 }, modelAnswer: "1,140 ÷ 1,200 × 100 = 95%",
+    },
+    {
+      id: "q3", type: "multiple_answers", points: 3, skill: "Find data problems that must be fixed before analysis", difficulty: "medium",
+      stem: "Before calculating the average days to deliver, which of these problems in the shipment data must be fixed? Select all that apply.",
+      choices: [
+        { text: "The same shipment appears twice", correct: true },
+        { text: "Some rows have no delivery date", correct: true },
+        { text: "A few rows show a delivery date before the ship date", correct: true },
+        { text: "The carrier names are not in alphabetical order", correct: false },
+      ],
+    },
+    {
+      id: "q4", type: "fill_blank", points: 2, skill: "Choose the spreadsheet function to look up a value", difficulty: "easy",
+      stem: "In Excel, to pull each carrier's contract rate from a rates table into the shipments sheet by carrier name, a modern choice is the ____ function.",
+      answers: ["XLOOKUP", "xlookup", "XLOOKUP()"],
+    },
+    {
+      id: "q5", type: "case", points: 6, skill: "Explain a change in a KPI to a manager and recommend an action", difficulty: "hard",
+      stem: "You maintain the on-time delivery dashboard for a regional grocery distributor. In March the on-time rate fell from 96% to 88%. The same month, Carrier B's share of shipments doubled, from 15% to 30%, and Carrier B's own on-time rate was 74%. The other carriers held steady at about 94%. Write three to four sentences for the operations manager: what happened, the likely cause, one recommendation, and one more piece of data you would check before acting.",
+      modelAnswer: "What happened: on-time delivery fell 8 points in March. Likely cause: more volume moved to Carrier B, whose on-time rate (74%) is far below the others (about 94%), so the mix shift explains most of the drop. Recommendation: move volume back toward the better carriers or set a service-level target with Carrier B. Data to check: whether Carrier B's late shipments cluster on particular routes or days, or whether its new loads were harder routes. Full credit: states the change with numbers, links it to the carrier mix, gives one concrete action, and names one check.",
+    },
+  ],
+};
+
 export const SAMPLE_EXAMS: SampleExam[] = [
   { id: "algebra", label: "College Algebra quiz", blurb: "7 questions · multiple choice, numeric, matching, a worked problem", exam: algebra },
   { id: "nursing", label: "Nursing midterm", blurb: "5 questions · dosage calculation, priority, a clinical case", exam: nursing },
   { id: "hospitality", label: "Food safety final", blurb: "3 questions · temperatures, food cost, a short answer", exam: hospitality },
+  { id: "analytics", label: "Data analytics skills check", blurb: "5 questions · SQL, an on-time rate, data cleaning, a KPI case for a manager", exam: analytics },
 ];
