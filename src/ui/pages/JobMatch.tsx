@@ -17,6 +17,7 @@ import { normalizeDomain } from "@lib/jobs/tools";
 import { acrossSentence, cellLevel, collegesCsv, courseLabel, coursesFor, fileStem, gapsEverywhere, orderedCourses, skillCoverage, summarize } from "@lib/jobs/coverage";
 import { canSearchDomain, draftCourse, extractSkills, findCoursesAt, friendlyError, gapSkills, SOURCE_TEXT, type SearchProgress } from "@lib/jobs/claude";
 import { jobReportDocx } from "@lib/jobs/report";
+import { BLOOM, bloomName, hasGraph, learningStages } from "@lib/jobs/learngraph";
 import type { College, CoverageLevel, Findings, JobSkill, SkillKind, SourceKind } from "@lib/jobs/types";
 import { qtiZipToText } from "../../exams/readFile";
 import { SAMPLE_EXAMS } from "../../exams/samples";
@@ -366,6 +367,7 @@ export default function JobMatch() {
             {st.jobTitle ? <b>{st.jobTitle}</b> : `This ${st.sourceKind === "job" ? "job" : st.sourceKind === "exam" ? "test" : "problem"}`}
             {st.employer ? ` · ${st.employer}` : ""}. Change anything that's wrong, remove what doesn't matter, add what's missing. Then choose where to look for courses.
           </p>
+          {hasGraph(st.skills) && <SkillMap skills={st.skills} />}
           <ul className="jm-skills">
             {st.skills.map((s) => (
               <li key={s.id}>
@@ -385,12 +387,35 @@ export default function JobMatch() {
                         </option>
                       ))}
                     </select>
+                    <select className="input jm-select" value={s.bloom ?? ""} aria-label="Bloom level" onChange={(e) => updateSkill(s.id, { bloom: e.target.value ? Number(e.target.value) : undefined })}>
+                      <option value="">Bloom level…</option>
+                      {BLOOM.map((b, i) => (
+                        <option key={b} value={i + 1}>
+                          {i + 1}. {b}
+                        </option>
+                      ))}
+                    </select>
                     <select className="input jm-select" value={s.required ? "1" : "0"} aria-label={`${req[0]} or ${req[1].toLowerCase()}`} onChange={(e) => updateSkill(s.id, { required: e.target.value === "1" })}>
                       <option value="1">{req[0]}</option>
                       <option value="0">{req[1]}</option>
                     </select>
                   </div>
                   {s.quote && <p className="jm-quote">“{s.quote}”</p>}
+                  {(s.threshold || s.prereqs?.length || s.showIt) && (
+                    <div className="jm-graph">
+                      {s.threshold && <span className="jm-chip jm-chip-key" title="A threshold concept: once grasped, it unlocks the rest">★ Threshold concept</span>}
+                      {!!s.prereqs?.length && (
+                        <span className="jm-muted">
+                          Builds on: {s.prereqs.map((p) => st.skills.find((x) => x.id === p)?.name).filter(Boolean).join(", ")}
+                        </span>
+                      )}
+                      {s.showIt && (
+                        <span>
+                          <b>Show it by:</b> {s.showIt}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </Blueprint>
               </li>
             ))}
@@ -930,5 +955,33 @@ function DraftCard() {
           <p className="jm-muted">{st.draft.rationale}</p>
         </Blueprint>
       
+  );
+}
+
+/** LearnGraph view: the skills in learning order, by stage, with their Bloom level. */
+function SkillMap({ skills }: { skills: JobSkill[] }) {
+  const stages = learningStages(skills);
+  return (
+    <details className="jm-map" open>
+      <summary>
+        <b>Skill map</b> <span className="jm-muted">· LearnGraph: the order to learn them in, with each skill's Bloom level</span>
+      </summary>
+      <ol className="jm-stages">
+        {stages.map((stage, i) => (
+          <li key={i}>
+            <span className="jm-stage-n">{i === 0 ? "Start with" : `Then, stage ${i + 1}`}</span>
+            <span className="jm-stage-skills">
+              {stage.map((s) => (
+                <span key={s.id} className={`jm-chip ${s.threshold ? "jm-chip-key" : ""}`} title={s.description}>
+                  {s.threshold ? "★ " : ""}
+                  {s.name || "(unnamed)"}
+                  {s.bloom ? <span className="jm-bloom"> · {bloomName(s.bloom)}</span> : null}
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }

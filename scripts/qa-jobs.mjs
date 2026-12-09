@@ -42,10 +42,10 @@ const SKILLS = {
   jobTitle: "Junior Data Analyst",
   employer: "Coralline Freight & Logistics",
   skills: [
-    { name: "SQL queries", description: "Pull shipment data with SELECT, JOIN and GROUP BY.", kind: "technical", required: true, quote: "Working knowledge of SQL (SELECT, JOIN, GROUP BY, basic subqueries)." },
-    { name: "Excel pivot tables", description: "Summarize data with pivot tables and XLOOKUP.", kind: "technical", required: true, quote: "Strong Excel skills: pivot tables, XLOOKUP, charts." },
-    { name: "Power BI dashboards", description: "Build weekly dashboards.", kind: "technical", required: false, quote: "Experience with Power BI or Tableau." },
-    { name: "Bilingual communication", description: "Explain findings in English and Spanish.", kind: "professional", required: false, quote: "Bilingual English/Spanish." },
+    { name: "SQL queries", description: "Pull shipment data with SELECT, JOIN and GROUP BY.", kind: "technical", required: true, quote: "Working knowledge of SQL (SELECT, JOIN, GROUP BY, basic subqueries).", bloomLevel: 3, prerequisites: [], thresholdConcept: true, authenticTask: "Write a query that finds late shipments by carrier." },
+    { name: "Excel pivot tables", description: "Summarize data with pivot tables and XLOOKUP.", kind: "technical", required: true, quote: "Strong Excel skills: pivot tables, XLOOKUP, charts.", bloomLevel: 3, prerequisites: [], thresholdConcept: false, authenticTask: "Summarize a month of shipments in a pivot table." },
+    { name: "Power BI dashboards", description: "Build weekly dashboards.", kind: "technical", required: false, quote: "Experience with Power BI or Tableau.", bloomLevel: 6, prerequisites: ["SQL queries"], thresholdConcept: false, authenticTask: "Build a one-page on-time delivery dashboard." },
+    { name: "Bilingual communication", description: "Explain findings in English and Spanish.", kind: "professional", required: false, quote: "Bilingual English/Spanish.", bloomLevel: 3, prerequisites: [], thresholdConcept: false, authenticTask: "Explain a delay report to a Spanish-speaking dispatcher." },
   ],
 };
 const STRUCT = {
@@ -111,6 +111,12 @@ await page.locator("#jm-text").fill(SAMPLE_TEXT);
 await page.screenshot({ path: `${OUT}/1-job.png`, fullPage: true });
 await page.getByRole("button", { name: "Find the skills" }).click();
 await page.getByRole("heading", { name: "Are these the skills the job needs?" }).waitFor({ timeout: 15000 });
+// LearnGraph layer: skill map in learning order, Bloom level, threshold concept, authentic task
+await page.getByText("Skill map").waitFor({ timeout: 5000 });
+if (!(await page.getByText("Then, stage 2").isVisible())) throw new Error("skill map should put Power BI after SQL");
+if ((await page.getByText("★ Threshold concept").count()) < 1) throw new Error("threshold concept not shown");
+if ((await page.getByText("Builds on: SQL queries").count()) !== 1) throw new Error("prerequisite not shown");
+await page.screenshot({ path: "qa/screenshots/jobs-learngraph.png", fullPage: true });
 ok((await page.locator(".jm-skill").count()) === 4, "4 skills");
 // Edit one skill, add one, remove it again.
 await page.locator("#jm-skill-s1").fill("SQL queries");

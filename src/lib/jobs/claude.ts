@@ -23,6 +23,7 @@ import { LlmError, toLlmError } from "@lib/llm/errors";
 import { modelSpec, DEFAULT_GENERATOR } from "@shared/models";
 import { useSettings } from "@lib/store/settings";
 import { isAllowedHost } from "../../../netlify/shared/proxyRules.ts";
+import { clampBloom, linkPrereqs } from "./learngraph";
 import { indexSources, sanitizeFindings, skillCoverage, type RawFindings } from "./coverage";
 import { researchTools, STATEWIDE_DOMAIN, SEARCH_USES } from "./tools";
 import type { College, DraftCourse, Findings, JobSkill, SkillKind, SourceKind } from "./types";
@@ -96,6 +97,10 @@ const SkillsOut = z.object({
       kind: z.enum(["technical", "professional", "credential"]).describe("technical skill, professional (soft) skill, or a credential/license/degree"),
       required: z.boolean().describe("Job: true if required, false if preferred. Test or problem: true if assessed directly, false if only a supporting skill"),
       quote: z.string().describe("The exact words from the source that show this skill is needed"),
+      bloomLevel: z.number().describe("Bloom's revised taxonomy level the source demands: 1 Remember, 2 Understand, 3 Apply, 4 Analyze, 5 Evaluate, 6 Create"),
+      prerequisites: z.array(z.string()).describe("Names of OTHER skills in this list that must be learned before this one, copied exactly; [] if none"),
+      thresholdConcept: z.boolean().describe("true only for a gateway idea that, once grasped, transforms how the learner sees the area and unlocks other skills"),
+      authenticTask: z.string().describe("One sentence: a short, job-like task that would show a person can do this skill (not a quiz question)"),
     }),
   ),
 });
@@ -107,6 +112,14 @@ export const SOURCE_TEXT: Record<SourceKind, { noun: string; the: string; tag: s
   problem: { noun: "problem or assignment", the: "the problem", tag: "problem" },
 };
 
+/** LearnGraph's content analysis, applied to every kind of source. */
+const GRAPH_RULES = `
+For each skill also give its LearnGraph profile:
+- bloomLevel: the Bloom's revised taxonomy level the source actually demands (1 Remember, 2 Understand, 3 Apply, 4 Analyze, 5 Evaluate, 6 Create). Judge by the verb in the work ("build a dashboard" = 6, "interpret a report" = 4), not by how advanced the topic sounds. Credentials: use the level the credential certifies, usually 3.
+- prerequisites: other skills IN THIS LIST that a learner must have first (e.g. "SQL queries" before "Build a data pipeline"). Only skills from this list, names copied exactly. No cycles.
+- thresholdConcept: true for at most two or three gateway skills that unlock the others. Most skills are false.
+- authenticTask: one sentence describing a short task drawn from the real work that would show the skill, the kind of task an employer would recognize.`;
+
 const SKILL_SYSTEM: Record<SourceKind, string> = {
   job: `You read job postings for a community college that wants to see whether its courses prepare students for the job.
 List the distinct skills a person needs to do this job well: technical skills, professional skills (communication, teamwork…), and credentials or licenses (degrees, certifications).
@@ -115,7 +128,7 @@ Rules:
 - Plain language a non-specialist understands. No jargon in the description.
 - "quote" must be copied word for word from the posting. Never invent a requirement that isn't in the posting.
 - Mark required vs preferred exactly as the posting does; if it doesn't say, treat duties under "what you'll do" as required.
-- Order: required before preferred, technical first.`,
+- Order: required before preferred, technical first.${GRAPH_RULES}`,
   exam: `You read a test or exam for a college that wants to see which courses teach what the test measures.
 List the distinct skills a student must have to answer the questions well: the knowledge and abilities each question actually assesses, not the topic headings.
 Rules:
@@ -126,7 +139,7 @@ Rules:
 - required = true when at least one question assesses the skill directly; false for a supporting skill the questions rely on but don't grade (e.g. reading a table).
 - kind is "credential" only if the test is a licensure or certification exam and the skill is that credential.
 - jobTitle = the test's title; employer = the course or subject it is from, if shown.
-- Order: directly assessed first, in the order the questions appear.`,
+- Order: directly assessed first, in the order the questions appear.${GRAPH_RULES}`,
   problem: `You read a problem, case or assignment for a college that wants to see which courses teach what it takes to solve it.
 List the distinct skills a person needs to complete it well: the steps and judgements the work demands, and how it will be judged if a rubric is given.
 Rules:
@@ -136,7 +149,7 @@ Rules:
 - "quote" must be copied word for word from the problem: the step or sentence that shows the skill is needed. Never invent a step.
 - required = true when the problem or its grading asks for the skill directly; false for a supporting skill it relies on.
 - jobTitle = the problem's title; employer = the course it is from, if shown.
-- Order: directly required first, in the order the work happens.`,
+- Order: directly required first, in the order the work happens.${GRAPH_RULES}`,
 };
 
 export async function extractSkills(jobText: string, signal?: AbortSignal, kind: SourceKind = "job"): Promise<{ jobTitle: string; employer: string; skills: JobSkill[] }> {
@@ -145,7 +158,20 @@ export async function extractSkills(jobText: string, signal?: AbortSignal, kind:
   return {
     jobTitle: out.jobTitle.trim(),
     employer: out.employer.trim(),
-    skills: out.skills.map((s, i) => ({ id: `s${i + 1}`, name: s.name.trim(), description: s.description.trim(), kind: s.kind as SkillKind, required: s.required, quote: s.quote.trim() })),
+    skills: linkPrereqs(
+      out.skills.map((s, i) => ({
+        id: `s${i + 1}`,
+        name: s.name.trim(),
+        description: s.description.trim(),
+        kind: s.kind as SkillKind,
+        required: s.required,
+        quote: s.quote.trim(),
+        bloom: clampBloom(s.bloomLevel),
+        threshold: s.thresholdConcept || undefined,
+        showIt: s.authenticTask.trim() || undefined,
+      })),
+      out.skills.map((s) => s.prerequisites),
+    ),
   };
 }
 

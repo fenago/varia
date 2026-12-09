@@ -43,6 +43,10 @@ export const COLLEGE_PICKS = [
   { name: "Valencia College", domain: "valenciacollege.edu" },
   { name: "Florida State College at Jacksonville", domain: "fscj.edu" },
   { name: "Florida International University", domain: "fiu.edu" },
+  // The Axim cohort partners
+  { name: "Rio Salado College", domain: "riosalado.edu" },
+  { name: "Lorain County Community College", domain: "lorainccc.edu" },
+  { name: "Western Governors University", domain: "wgu.edu" },
 ] as const;
 
 export const MAX_COLLEGES = 5;

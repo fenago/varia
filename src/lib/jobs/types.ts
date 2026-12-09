@@ -15,6 +15,15 @@ export interface JobSkill {
   /** required: the job requires it / the test or problem assesses it directly; false: preferred / supporting */
   /** The words in the source that show the skill is needed ("" when the user added it) */
   quote: string;
+  /** LearnGraph layer (optional: absent on skills the user added or older saved results) */
+  /** Bloom's revised taxonomy level, 1 Remember … 6 Create */
+  bloom?: number;
+  /** Ids of skills in this list to learn first */
+  prereqs?: string[];
+  /** A threshold concept: once grasped, it opens up the rest of the area (Meyer & Land) */
+  threshold?: boolean;
+  /** An authentic way to see the skill: a short job-like task */
+  showIt?: string;
 }
 
 export interface CourseOutcome {

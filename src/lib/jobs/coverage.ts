@@ -111,13 +111,13 @@ export function sameCode(a: string, b: string): boolean {
 }
 
 /**
- * A course code has a letter prefix and a number ("MAC 1105", "CGS1540C", "NUR 2420L").
+ * A course code has a letter prefix and a number ("MAC 1105", "CGS1540C", "NUR 2420L", WGU's "D427").
  * All-digit codes ("25073", "1102000000") are program or CIP codes, and an entry with no code
  * (e.g. "A.S. in Data Analytics") is a program; neither is a course.
  */
 export function looksLikeCourse(code: string): boolean {
   const c = code.trim();
-  return /^[A-Za-z]{2,}/.test(c) && /\d{3,}/.test(c);
+  return /^[A-Za-z]/.test(c) && /\d{3,}/.test(c);
 }
 
 export function codeInText(code: string, text: string): boolean {

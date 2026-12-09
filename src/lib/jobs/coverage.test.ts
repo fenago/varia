@@ -79,7 +79,7 @@ describe("sanitizeFindings", () => {
     expect(f.matches.some((m) => m.evidence === "program")).toBe(false);
   });
   it("recognizes course codes by their letter prefix and number", () => {
-    for (const c of ["MAC 1105", "CGS1540C", "NUR 2420L", "cts-2437", "COP 1000"]) expect(looksLikeCourse(c)).toBe(true);
+    for (const c of ["MAC 1105", "CGS1540C", "NUR 2420L", "cts-2437", "COP 1000", "D427", "CIS105"]) expect(looksLikeCourse(c)).toBe(true);
     for (const c of ["25073", "1102000000", "", "A.S.", "AS 12"]) expect(looksLikeCourse(c)).toBe(false);
   });
   it("uses the URL as returned, not as Claude retyped it", () => {

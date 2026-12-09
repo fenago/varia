@@ -120,3 +120,16 @@
 .jm-example b { font-family: var(--font-heading); font-size: 19px; color: var(--color-accent-900); }
 .jm-example:hover:not(:disabled), .jm-example:focus-visible { border-color: var(--color-accent-700); }
 .jm-example:disabled { opacity: .55; cursor: default; }
+
+/* LearnGraph layer */
+.jm-graph { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 0.92rem; }
+.jm-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--color-divider); background: var(--color-card); font-size: 0.9rem; line-height: 1.6; }
+.jm-chip-key { border-color: var(--color-accent-700); font-weight: 600; }
+.jm-bloom { color: color-mix(in srgb, var(--color-text) 60%, transparent); font-weight: 400; }
+.jm-map { border: 1px solid var(--color-divider); border-radius: 10px; padding: 10px 14px; }
+.jm-map summary { cursor: pointer; }
+.jm-stages { margin: 10px 0 2px; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.jm-stages li { display: grid; grid-template-columns: 9em 1fr; gap: 8px; align-items: baseline; }
+.jm-stage-n { font-weight: 600; font-size: 0.9rem; }
+.jm-stage-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .jm-stages li { grid-template-columns: 1fr; } }
