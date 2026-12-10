@@ -39,15 +39,22 @@ requests from the site's own pages, but the site is public.
 
 ## Deploy on Netlify
 
-There is no backend, no database and no environment variable. Connect the repository and
-Netlify picks up `netlify.toml`:
+The site is static files plus thin Netlify Edge Functions that hold the keys. There is no
+database. Connect the repository and Netlify picks up `netlify.toml`:
 
-- build command `npm run build`
-- publish directory `dist`
+- build command `npm run build`, publish directory `dist`
 - every route redirected to `index.html` so deep links and refresh work
+- the page shell is never cached; hashed asset files are cached permanently
 
-All application state lives in the browser's local storage. Use **Settings → Export workspace**
-to move it between machines.
+Then set `ANTHROPIC_API_KEY` (and the optional keys above) under **Site configuration →
+Environment variables** and redeploy. Without it, the site runs in demo mode.
+
+Application state lives in the browser: the workspace, exams and skill maps in localStorage,
+saved course-search results in IndexedDB. Use **Settings → Export workspace** to move work
+between machines.
+
+For what runs where, what data goes to Anthropic, the security controls, the standards VARIA
+reads and writes, and what production needs, see **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Employers, students, and the evidence records
 
@@ -90,7 +97,7 @@ The benchmark research behind the app lives in this repository:
 
 34 AI experts work on VARIA with you: talk to **Marisol**, the orchestrator, and she brings in the right experts. They answer in parallel, debate each other, and Clarence stress-tests big decisions before Marisol writes one answer and a 15–30 second spoken summary. Or talk to any expert directly, including **Sofía** (the authority on the VARIA paper) and the **Dr. Lee Twin** (a labelled simulation of Dr. Lee's views).
 
-- **Keys (Settings → API keys & models):** your Anthropic key (required); optionally a GitHub fine-grained token with *Contents: read and write* on this repository (to **Add knowledge** to any expert) and a Deepgram key (voice). All stay in your browser.
+- **Keys:** on the deployed site the team uses the site's keys (see above). Running locally without functions, paste your own Anthropic key (and optionally GitHub and Deepgram keys) in **Settings → API keys & models**; they stay in your browser.
 - **The same team runs in Claude Code:** `@agent-orchestrator <question>`. Agents are in `.claude/agents/`, skills in `.claude/skills/`, each expert's documents in `knowledge/<agent>/`, the shared research pack in `docs/team/`.
 - **Check the team:** `python3 scripts/validate_team.py`. **Test the tab without keys:** start `npx vite --port 5199`, then `npm run qa:agents`.
 

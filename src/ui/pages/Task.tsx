@@ -6,6 +6,7 @@ import { usePageTitle } from "@ui/shell/PageTitleContext";
 import { useWorkspace } from "@lib/store/workspace";
 import { decodePackage, readFragmentParam } from "@lib/share";
 import { buildTaskPackage, taskAsText, type TaskPackage } from "@lib/release/taskPackage";
+import { SurveyPrompt } from "@ui/components/survey/SurveyPrompt";
 
 function paragraphs(text: string) {
   return text
@@ -120,6 +121,8 @@ export default function Task() {
           </p>
         </Blueprint>
       </div>
+
+      <SurveyPrompt module="B2" id={pkg.variantId} />
 
       <p className="text-muted" style={{ margin: 0, fontSize: 14 }}>
         Instructor: {pkg.instructorName}, {pkg.course.institution}. This page stores nothing; it shows the version carried in your link.

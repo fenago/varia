@@ -8,6 +8,7 @@ import { typeLabel, type ExamQuestion, type ExamVersion } from "../../../exams/t
 import { downloadBlob } from "@lib/release/versionsZip";
 import { QuestionEditor, QuestionView } from "./QuestionEditor";
 import { CanvasExport } from "./CanvasExport";
+import { SurveyPrompt } from "@ui/components/survey/SurveyPrompt";
 
 export function useVersions(): ExamVersion[] {
   const { exam, result, runPlan } = useExams();
@@ -202,6 +203,8 @@ export function ResultsStep() {
         <p className="text-muted">Upload the scores and VARIA tells you whether any version ran harder, and by how much. It's the proof that the versions were fair.</p>
         <button type="button" className="btn btn-secondary" onClick={() => useExams.getState().setAfter(true)}>Check fairness after the exam →</button>
       </div>
+
+      <SurveyPrompt module="B1" />
 
       <div className="ex-nav">
         <button type="button" className="btn btn-secondary" onClick={() => setStep(3)}>← Change the plan</button>

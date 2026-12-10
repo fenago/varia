@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { SurveyPrompt } from "@ui/components/survey/SurveyPrompt";
 /* type-scale: applied */
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Blueprint, BlueprintButton, ChipEditor, CopyField, Field, FileDrop, LikertRow, Stamp, type PillGate } from "@ui/components";
@@ -292,6 +293,7 @@ export default function Review() {
             </button>
           </div>
         </Blueprint>
+        <SurveyPrompt module="B3" />
       </div>
     );
   }

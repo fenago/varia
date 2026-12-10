@@ -125,6 +125,9 @@ export default function AxPartnerships() {
             </tbody>
           </table>
         </div>
+        <p className="ax-small">
+          Learner satisfaction, self-efficacy, the "not a test" rate and employer confidence come from a four-module research survey that VARIA offers at the right moment to faculty, students and employers. <Link to="/survey">See the survey questions</Link>.
+        </p>
       </section>
 
       <section className="ax-section" id="status" aria-labelledby="ax-status">

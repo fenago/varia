@@ -137,7 +137,7 @@
     <div>
       <div class="kicker">Axim Collaborative · Dynamic Assessments in the Age of AI · Miami Dade College</div>
       <h1>VARIA on the partner journey: what to say at each milestone</h1>
-      <p>Talking points for the September 2026 partner discussion and the learning sessions that follow. VARIA is the working product behind the paper: one employer problem becomes a different version for every student, four measured checks gate the release, and every graded task becomes a signed work sample the student controls and an employer can verify, endorse, and hire from.</p>
+      <p>Talking points for the partner journey, updated December 2026 against Axim's September partner deck. VARIA is the working product behind the paper: one employer problem becomes a different version for every student, four measured checks gate the release, and every graded task becomes a signed work sample the student controls and an employer can verify, endorse, and hire from.</p>
     </div>
     <div class="dates">
       <div class="date"><div class="when">Mon 14 Sep · EOD</div><div class="what">Assessment Concept Intake form due</div></div>
@@ -156,6 +156,7 @@
         <div class="point"><b>Employer-valued.</b><span>Employer partners contribute real problem briefs. One brief becomes a different version per student, so every student does a slice of that employer's work.</span></div>
         <div class="point"><b>Evidence all parties can trust.</b><span>Four integrity checks gate every release and the compliance console records why each set went out. When assessments are personalised and AI-generated, every partner will be asked "how do you know two students got an equivalent task?" VARIA is the only answer in the room with a benchmark behind it.</span></div>
         <div class="point"><b>Portable signal.</b><span>A graded task becomes a signed work sample: the task, the rubric result, the skills, the integrity proof and the employer's validation, exported as an Open Badges 3.0 credential with a verify link.</span></div>
+        <div class="point"><b>Skills to courses.</b><span>A job posting becomes a skill map (each skill cites its source line), matched to the courses that teach it at any college, with gaps, course order, equivalents across colleges, and Rich Skill Descriptor and CASE exports. Shown at <a href="/axim">varia.cloud/axim</a>.</span></div>
         <div class="point"><b>Challenge → version → work sample → portfolio → talent view → outcome.</b><span>Students choose which employers see which samples. Employers read the work, endorse it against their own bar, and log interviews, offers, hires and ramp time where they happen.</span></div>
       </div>
     </section>
@@ -167,10 +168,10 @@
         <li>Records live in one browser until a student shares them. Institution-wide numbers need a durable, college-held record store. That decision is open.</li>
         <li>Work samples are signed with a demonstration key. Production needs a college-held key and a public verify endpoint.</li>
         <li>Students and employer reviewers are not authenticated. Reviewer identity is a work email; the student share page stands in for a student login.</li>
-        <li>No learner-facing delivery inside the LMS. Students receive tasks through Canvas; Canvas integration is still a disabled button.</li>
-        <li>Rubric stability (P3) is a proxy. The full protocol is pre-registered, not built.</li>
-        <li>Live generation at class scale has been tested in demo mode only.</li>
-      </ul>
+        <li>Canvas delivery is by export file (Common Cartridge for tasks, QTI for exams), imported by hand. LTI launch and grades flowing back are not built. Open edX export is not built.</li>
+        <li>Student work sent for AI-suggested grading passes through the site's Claude proxy to Anthropic. That needs MDC privacy review before the pilot.</li>
+        <li>Rubric stability (P3) is a proxy. AI-suggested scores have not yet been checked against human graders.</li>
+        </ul>
       <h2 style="margin-top:18px">What the app now measures natively</h2>
       <ul class="plain">
         <li>Rubric scores by criterion, score spread by version, difficulty appeals (student mastery and fairness).</li>
@@ -184,19 +185,28 @@
 
   <section class="bp card">
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
-    <h2>Employer outcomes, as the app measures them</h2>
+    <h2>Every required outcome in Axim's framework, and how VARIA answers it</h2>
+    <p class="lede">From the outcomes framework in Axim's September 2026 partner deck. Required rows only, plus the two optional student rows the survey covers. "In VARIA" means the app computes it today on demo data; real numbers start with the March 2027 pilot.</p>
     <div class="scroll">
     <table>
-      <thead><tr><th>Required outcome (Axim)</th><th>Metric in VARIA</th><th>Where it is computed</th><th>Demo cohort today</th></tr></thead>
+      <thead><tr><th>Lens</th><th>Required outcome (Axim goal)</th><th>How VARIA answers it</th><th>Status</th></tr></thead>
       <tbody>
-        <tr><td>Assessments are validated by employer partners · goal 75%</td><td>Validated blueprints ÷ blueprints. Validation happens once at the blueprint; every version inherits it.</td><td>Employer validation page, compliance console</td><td>2 of 3 · 67%</td></tr>
-        <tr><td>Employers adopt portable skill indicators · goal 50%</td><td>Partners that accept evidence records (declared), and partners that verified a record (observed).</td><td>Employer validation page</td><td>1 of 3 declared · 1 of 3 observed</td></tr>
-        <tr><td>Employers are satisfied with assessment outcomes</td><td>Mean of the five-question survey each reviewer completes at sign-off.</td><td>Employer validation page, compliance console</td><td>4.3 / 5 from 2 reviews</td></tr>
-        <tr><td>Graduates ramp faster · optional</td><td>Hours-to-productive reported by the employer when logging a "ramped" outcome.</td><td>Talent view, compliance console</td><td>logged per hire</td></tr>
-        <tr><td>Placement, promotion, salary · optional</td><td>Interview, offer, hire and promotion events on the record. Salary is not collected; the learner ID is the join key for institutional research.</td><td>Talent view, portfolio, console</td><td>1 interviewed · 1 offered</td></tr>
+        <tr><td>Student</td><td>Increased learner engagement · interaction, time on task · +20%</td><td>Time on task from the student survey (module B2) and submission timestamps; interaction data from Canvas.</td><td>Partly. Canvas activity data needs institutional research.</td></tr>
+        <tr><td>Student</td><td>Satisfied with the assessment experience · learner satisfaction survey</td><td>Satisfaction scale in the student survey, given after the task in VARIA and comparison sections.</td><td>Survey written; needs the college survey link and IRB approval.</td></tr>
+        <tr><td>Student</td><td>Demonstrates skill mastery via dynamic assessments · % at mastery, +20%</td><td>Rubric scores by criterion, against a mastery cut set per rubric, compared with prior-term scores on the same assignment.</td><td>In VARIA. Mastery cut and baseline still to set.</td></tr>
+        <tr><td>Student</td><td>Earns validated, job-relevant credentials · # earned</td><td>Count of signed evidence records issued as Open Badges 3.0 credentials.</td><td>In VARIA (demo signing key).</td></tr>
+        <tr><td>Student · optional</td><td>"Not a test" rate; self-efficacy scale</td><td>Both in the student survey: one "felt like real work" item, and task self-efficacy before and after.</td><td>Survey written.</td></tr>
+        <tr><td>Faculty</td><td>Faculty trained in AI-enabled assessment design · 100+</td><td>Count of faculty who complete onboarding and make a released set; plus attendance at training sessions.</td><td>Not tracked in VARIA yet. Keep an attendance list.</td></tr>
+        <tr><td>Institution</td><td>Improved persistence and completion · +10%</td><td>Institutional research joins outcomes to the VARIA learner ID.</td><td>Outside VARIA; needs IR.</td></tr>
+        <tr><td>Institution</td><td>Engagement in dynamic assessments correlates with persistence</td><td>Engagement measures above, correlated with persistence by IR.</td><td>Outside VARIA; needs IR.</td></tr>
+        <tr><td>Institution</td><td>Adopts and adapts shared assessment assets · 15+ institutions</td><td>Open-source app any college can deploy; blueprints, skill maps and Rich Skill Descriptor and CASE exports as portable files.</td><td>Assets exist. Adoption count not tracked yet.</td></tr>
+        <tr><td>Employer</td><td>Assessments validated by employer partners · 75%</td><td>Validated blueprints ÷ blueprints, once per blueprint, inherited by every version.</td><td>In VARIA. Demo: 2 of 3 (67%). Needs a real partner.</td></tr>
+        <tr><td>Employer</td><td>Employers adopt portable skill indicators · 50% of partners</td><td>Partners that accept evidence records (declared) and that verified one (observed).</td><td>In VARIA. Demo: 1 of 3.</td></tr>
+        <tr><td>Employer</td><td>Employers satisfied with assessment outcomes · survey</td><td>Five-question survey at sign-off; employer survey module B3 adds confidence and a hiring experiment.</td><td>In VARIA. Demo: 4.3 / 5 from 2 reviews.</td></tr>
       </tbody>
     </table>
     </div>
+    <p class="lede" style="margin-top:12px">Survey questions: <a href="/survey">varia.cloud/survey</a>.</p>
   </section>
 
   <section class="bp card">
@@ -238,9 +248,9 @@
           <td class="when">Dec 2026</td>
           <td class="due">Finalise v1 prototype with technical integration documentation and one employer checkpoint output</td>
           <td class="talk"><ul>
-            <li>Integration is a strength: static site, no server, no institutional data on any server, faculty bring their own AI key. Nothing for MDC IT to host.</li>
-            <li>Artifacts to submit: the architecture spec, the deployment README, an integrity report CSV, a validation record, and an Open Badges 3.0 credential with its verify link.</li>
-            <li>Decide the two structural items before pilot: a durable record store for partners, validations and evidence records, and a college-held signing key. Name the Canvas gap and the plan: per-student export in December, LTI or Canvas API in the pilot cycle if the cohort wants it.</li>
+            <li>Integration is light: a static site plus thin Netlify functions that hold the college's Claude key. No database, nothing for MDC IT to host, and no faculty key needed. Assignment text and work sent for AI grading pass through the proxy to Anthropic and are not stored by it.</li>
+            <li>Artifacts to submit: the architecture and integration spec (<a href="https://github.com/fenago/varia/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>, ready), the deployment README (ready), an integrity report CSV and an Open Badges 3.0 credential with its verify link (exportable now, from a real run), and the output of at least one employer validation checkpoint (needs a real partner's signed-off review).</li>
+            <li>Decide the two structural items before pilot: a durable record store for partners, validations and evidence records, and a college-held signing key. Name the Canvas gap and the plan: export files today, LTI or the Canvas API in the pilot cycle if the cohort wants it.</li>
           </ul></td>
         </tr>
         <tr class="phase"><td colspan="3">Q1–Q2 2027 · Pre-pilot, pilot, evaluation</td></tr>
@@ -320,7 +330,7 @@
       <dl>
         <dt>Learners in pilot</dt><dd>A number per section, conservative. Two or three DAT 4100 sections is roughly 70 to 100 learners for the first pilot; the three blueprints reuse across other courses.</dd>
         <dt>Employers and industry data</dt><dd>Name the partners already tied to the course. Each contributes one problem brief that feeds the scenario bank, validates one rubric, and gets a talent view of the students who share their work.</dd>
-        <dt>Technical constraints</dt><dd>None on hosting. Constraints are API cost per run, faculty holding their own AI keys, records living in the browser until a record store is chosen, and no LMS integration yet.</dd>
+        <dt>Technical constraints</dt><dd>None on hosting. Constraints are API cost per run (one college key, with a spend limit), records living in the browser until a record store is chosen, and LMS delivery by export file rather than LTI.</dd>
         <dt>Unresolved, needs support</dt><dd>Canvas delivery of per-student tasks; a durable, college-held record store; a college signing key for evidence records; institutional guidance on AI API use with student-identifying rosters and on students sharing graded work with employers.</dd>
         <dt>Biggest risk to a March 2027 live pilot</dt><dd>Getting personalised tasks into students' hands inside the LMS with grades flowing back, and the record store decision. Mitigation: a December decision on both, and IT sign-off secured by January.</dd>
       </dl>
@@ -338,7 +348,7 @@
     <a href="https://osf.io/preprints/edarxiv/u6xef_v1" target="_blank" rel="noopener">Paper (EdArXiv)</a>
     <a href="https://github.com/fenago/varia" target="_blank" rel="noopener">Code</a>
     <a href="/" >The app</a>
-    <span>Source: Axim partner discussion deck, September 2026 · updated after the employer bridge build</span>
+    <span>Source: Axim partner discussion deck, September 2026 · updated December 2026</span>
   </div>
 
 </div>

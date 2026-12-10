@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SurveyPrompt } from "@ui/components/survey/SurveyPrompt";
 /* type-scale: applied */
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Blueprint, BlueprintButton, Dialog, EmptyState, Pill, SegScale, StepProgressBlock, type StepProgress, BadgePreview, badgeOptionsFor } from "@ui/components";
@@ -343,6 +344,7 @@ function GradeView({ variantId }: { variantId: string }) {
               {note}
             </div>
           )}
+          {note === "All submissions graded." && <SurveyPrompt module="B1" />}
           {error && (
             <div style={{ marginTop: 8, fontSize: 14, color: RED }}>
               {error}

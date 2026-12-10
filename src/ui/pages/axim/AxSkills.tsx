@@ -1,4 +1,5 @@
 /** /axim/skills: idea 2, LearnGraph skill extraction from a job description, a test or a problem. */
+import { SurveyPrompt } from "@ui/components/survey/SurveyPrompt";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type KeyboardEvent as RKeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSettings } from "@lib/store/settings";
@@ -205,6 +206,7 @@ function MapResult({ g, linking, onCourses }: { g: LGGraph; linking: boolean; on
           </button>
         </div>
       )}
+      {!linking && <SurveyPrompt module="A" />}
     </section>
   );
 }

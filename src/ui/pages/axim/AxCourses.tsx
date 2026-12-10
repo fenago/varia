@@ -2,6 +2,7 @@
 import JobMatch from "../JobMatch";
 import { Link } from "react-router-dom";
 import { NextUp, useAxTitle } from "./AxShell";
+import { SurveyPrompt } from "@ui/components/survey/SurveyPrompt";
 
 export default function AxCourses() {
   useAxTitle("Which courses teach these skills");
@@ -17,6 +18,7 @@ export default function AxCourses() {
       <div className="ax-embed">
         <JobMatch />
       </div>
+      <SurveyPrompt module="A" />
       <NextUp to="/axim/insights" label="What this mapping tells you" sub="Course order, a gap report across postings, equivalent courses across colleges, where to assess, a student view and open-standard exports." />
     </>
   );

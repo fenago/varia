@@ -51,6 +51,7 @@ const AxSkills = lazyRetry(() => import("./pages/axim/AxSkills"));
 const AxPartnerships = lazyRetry(() => import("./pages/axim/AxPartnerships"));
 const AxCourses = lazyRetry(() => import("./pages/axim/AxCourses"));
 const AxInsights = lazyRetry(() => import("./pages/axim/AxInsights"));
+const Survey = lazyRetry(() => import("./pages/Survey"));
 
 export type PageKey =
   | "home"
@@ -88,7 +89,8 @@ export type PageKey =
   | "programs"
   | "agents"
   | "pbl"
-  | "jobs";
+  | "jobs"
+  | "survey";
 
 /** Crumb + title per page, copied from the mockup's PAGES map. */
 export const PAGES: Record<PageKey, { crumb: string; title: string; path: string }> = {
@@ -128,6 +130,7 @@ export const PAGES: Record<PageKey, { crumb: string; title: string; path: string
   jobs: { crumb: "Employers & programs", title: "Skills to courses", path: "/jobs" },
   agents: { crumb: "Expert team", title: "Ask the VARIA expert team", path: "/agents" },
   pbl: { crumb: "Employers", title: "Project-based learning with employers", path: "/pbl" },
+  survey: { crumb: "Research", title: "Effectiveness survey", path: "/survey" },
 };
 
 /** Resolve the page key for a pathname (so /grade/v-07 → "grade", /review/b1 → "review"). */
@@ -159,6 +162,7 @@ export function App() {
           <Route path="/summary" element={<Summary />} />
           <Route path="/research" element={<Research />} />
           <Route path="/glossary" element={<Glossary />} />
+          <Route path="/survey" element={<Suspense fallback={null}><Survey /></Suspense>} />
           <Route path="/journey" element={<Journey />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/about" element={<About />} />
